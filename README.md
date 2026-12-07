@@ -1,0 +1,23 @@
+# Atena
+
+Portal para famílias acompanharem a terapia ABA da criança. A clínica registra; a família vê.
+
+- **Terapeuta:** cadastra a criança, gera o link de convite para a família, cria objetivos de ensino, registra cada sessão (acertos, tentativas, nível de ajuda e um resumo para a família), envia tarefas para casa e conversa com a família.
+- **Família:** entra pelo convite e vê o progresso de cada objetivo em gráfico, o resumo das sessões em linguagem simples, marca as tarefas feitas e conversa com a equipe.
+
+Stack: Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind 4, Supabase (Auth + Postgres com RLS), Zod.
+
+## Como colocar no ar
+
+1. **Supabase:** crie um projeto em supabase.com. No **SQL Editor**, cole e rode todo o arquivo `supabase/schema.sql`. Ele pode ser rodado de novo sem problema.
+2. **URLs de autenticação:** em *Authentication → URL Configuration*, coloque a URL do site em *Site URL* e adicione `https://SEU-DOMINIO/auth/callback` em *Redirect URLs*.
+3. **Variáveis:** copie `.env.example` para `.env.local` e preencha com a URL e a chave `anon` do projeto (*Project Settings → API*). Na Vercel, cadastre as mesmas duas variáveis.
+4. **Rodar localmente:** `npm install` e depois `npm run dev`.
+
+## Segurança e LGPD
+
+A barreira de acesso está no banco (RLS em todas as tabelas), não só nas telas:
+
+- o terapeuta só vê as crianças que ele mesmo cadastrou;
+- a família só lê as crianças a que foi ligada por convite (de uso único, vale 14 dias) e só escreve mensagens e "tarefa feita";
+- quem abre um convite sem login vê apenas o primeiro nome da criança.

@@ -1,0 +1,54 @@
+import Link from "next/link";
+import { criarCrianca } from "@/app/actions/crianca";
+import { ActionForm } from "@/components/action-form";
+import { createClient } from "@/lib/supabase/server";
+import type { Crianca } from "@/lib/tipos";
+
+export default async function PainelTerapeuta() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("criancas")
+    .select("id, nome, data_nascimento")
+    .order("nome");
+  const criancas = (data ?? []) as Crianca[];
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+      <section>
+        <h1 className="text-2xl font-bold tracking-tight text-stone-900">Crianças</h1>
+        {criancas.length === 0 ? (
+          <p className="mt-4 text-sm text-stone-500">
+            Nenhuma criança cadastrada ainda. Comece pelo formulário ao lado.
+          </p>
+        ) : (
+          <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+            {criancas.map((c) => (
+              <li key={c.id}>
+                <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block hover:border-marca-500">
+                  <p className="font-semibold text-stone-900">{c.nome}</p>
+                  <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <aside className="cartao h-fit">
+        <h2 className="font-semibold text-stone-900">Cadastrar criança</h2>
+        <div className="mt-3">
+          <ActionForm action={criarCrianca} rotulo="Cadastrar">
+            <label className="rotulo">
+              Nome
+              <input name="nome" required maxLength={120} className="campo" />
+            </label>
+            <label className="rotulo">
+              Data de nascimento (opcional)
+              <input name="data_nascimento" type="date" className="campo" />
+            </label>
+          </ActionForm>
+        </div>
+      </aside>
+    </div>
+  );
+}

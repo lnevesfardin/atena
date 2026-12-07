@@ -1,0 +1,324 @@
+-- Atena — portal ABA para famílias.
+-- Rodar inteiro no SQL Editor do Supabase. Idempotente: pode rodar de novo.
+--
+-- Modelo de acesso (a RLS é a barreira real; as telas só repetem a checagem):
+--   * terapeuta: vê e edita só as crianças que ele mesmo cadastrou.
+--   * família:   só LÊ as crianças a que foi vinculada por convite, e só
+--                escreve duas coisas — mensagens e "tarefa feita" (esta via
+--                função, pra não poder alterar o resto da tarefa).
+
+-- ---------------------------------------------------------------- tabelas
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users (id) on delete cascade,
+  nome text not null default '',
+  papel text not null check (papel in ('terapeuta', 'familia')),
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.criancas (
+  id uuid primary key default gen_random_uuid(),
+  terapeuta_id uuid not null references public.profiles (id) on delete cascade,
+  nome text not null check (char_length(nome) between 1 and 120),
+  data_nascimento date,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.familia_crianca (
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  familia_id uuid not null references public.profiles (id) on delete cascade,
+  criado_em timestamptz not null default now(),
+  primary key (crianca_id, familia_id)
+);
+
+create table if not exists public.convites (
+  token uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  criado_por uuid not null references public.profiles (id) on delete cascade,
+  criado_em timestamptz not null default now(),
+  expira_em timestamptz not null default now() + interval '14 days',
+  usado_em timestamptz,
+  usado_por uuid references public.profiles (id) on delete set null
+);
+
+-- Objetivo de ensino. "descricao_familia" é o texto que a família vê, sem
+-- jargão técnico (o terapeuta escreve pensando nos pais).
+create table if not exists public.programas (
+  id uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 1 and 120),
+  descricao_familia text not null default '' check (char_length(descricao_familia) <= 1000),
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.sessoes (
+  id uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  terapeuta_id uuid not null references public.profiles (id) on delete cascade,
+  data date not null default current_date,
+  resumo_familia text not null default '' check (char_length(resumo_familia) <= 2000),
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.registros (
+  id uuid primary key default gen_random_uuid(),
+  sessao_id uuid not null references public.sessoes (id) on delete cascade,
+  programa_id uuid not null references public.programas (id) on delete cascade,
+  acertos int not null check (acertos >= 0),
+  tentativas int not null check (tentativas > 0 and tentativas <= 200),
+  nivel_ajuda text not null check (nivel_ajuda in ('independente', 'verbal', 'gestual', 'modelo', 'fisica_parcial', 'fisica_total')),
+  check (acertos <= tentativas),
+  unique (sessao_id, programa_id)
+);
+
+create table if not exists public.tarefas (
+  id uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 1 and 160),
+  instrucoes text not null default '' check (char_length(instrucoes) <= 2000),
+  criado_em timestamptz not null default now(),
+  concluida_em timestamptz,
+  concluida_por uuid references public.profiles (id) on delete set null
+);
+
+create table if not exists public.mensagens (
+  id uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  autor_id uuid not null references public.profiles (id) on delete cascade,
+  texto text not null check (char_length(texto) between 1 and 2000),
+  criado_em timestamptz not null default now()
+);
+
+create index if not exists criancas_terapeuta_idx on public.criancas (terapeuta_id);
+create index if not exists familia_crianca_familia_idx on public.familia_crianca (familia_id);
+create index if not exists programas_crianca_idx on public.programas (crianca_id);
+create index if not exists sessoes_crianca_idx on public.sessoes (crianca_id, data);
+create index if not exists registros_programa_idx on public.registros (programa_id);
+create index if not exists tarefas_crianca_idx on public.tarefas (crianca_id);
+create index if not exists mensagens_crianca_idx on public.mensagens (crianca_id, criado_em);
+
+-- ---------------------------------------------------------------- perfil automático
+
+-- Toda conta nova ganha perfil. O papel vem do cadastro: só 'terapeuta' ou
+-- 'familia' — qualquer outro valor vira 'familia', que sem convite não
+-- enxerga nada.
+create or replace function public.criar_perfil()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, nome, papel)
+  values (
+    new.id,
+    coalesce(left(new.raw_user_meta_data ->> 'nome', 120), ''),
+    case when new.raw_user_meta_data ->> 'papel' = 'terapeuta' then 'terapeuta' else 'familia' end
+  )
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+  after insert on auth.users
+  for each row execute function public.criar_perfil();
+
+-- ---------------------------------------------------------------- funções de acesso
+
+-- security definer: as policies consultam criancas/familia_crianca, que têm
+-- RLS própria; chamar direto causaria recursão de policy.
+create or replace function public.e_terapeuta_da(c uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.criancas where id = c and terapeuta_id = auth.uid());
+$$;
+
+create or replace function public.e_familia_da(c uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.familia_crianca where crianca_id = c and familia_id = auth.uid());
+$$;
+
+create or replace function public.e_terapeuta()
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.profiles where id = auth.uid() and papel = 'terapeuta');
+$$;
+
+create or replace function public.tem_acesso(c uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select public.e_terapeuta_da(c) or public.e_familia_da(c);
+$$;
+
+-- ---------------------------------------------------------------- RLS
+
+alter table public.profiles enable row level security;
+alter table public.criancas enable row level security;
+alter table public.familia_crianca enable row level security;
+alter table public.convites enable row level security;
+alter table public.programas enable row level security;
+alter table public.sessoes enable row level security;
+alter table public.registros enable row level security;
+alter table public.tarefas enable row level security;
+alter table public.mensagens enable row level security;
+
+-- profiles: cada um vê o próprio; quem divide uma criança vê o nome do outro
+-- (pra mostrar o autor das mensagens). Papel não muda pelo app.
+drop policy if exists profiles_select on public.profiles;
+create policy profiles_select on public.profiles for select using (
+  id = auth.uid()
+  or exists (
+    select 1 from public.criancas c
+    left join public.familia_crianca fc on fc.crianca_id = c.id
+    where (c.terapeuta_id = profiles.id or fc.familia_id = profiles.id)
+      and public.tem_acesso(c.id)
+  )
+);
+-- Sem policy de update: o papel nunca muda pelo app, e o nome vem do cadastro.
+drop policy if exists profiles_update on public.profiles;
+
+-- criancas
+drop policy if exists criancas_select on public.criancas;
+-- Compara terapeuta_id direto (em vez de tem_acesso): no insert ... returning
+-- a linha nova ainda não é visível para a consulta dentro da função.
+create policy criancas_select on public.criancas for select using (
+  terapeuta_id = auth.uid() or public.e_familia_da(id)
+);
+drop policy if exists criancas_insert on public.criancas;
+create policy criancas_insert on public.criancas for insert with check (
+  terapeuta_id = auth.uid() and public.e_terapeuta()
+);
+drop policy if exists criancas_update on public.criancas;
+create policy criancas_update on public.criancas for update
+  using (terapeuta_id = auth.uid()) with check (terapeuta_id = auth.uid());
+drop policy if exists criancas_delete on public.criancas;
+create policy criancas_delete on public.criancas for delete using (terapeuta_id = auth.uid());
+
+-- familia_crianca: só leitura; o vínculo nasce em aceitar_convite().
+-- O terapeuta pode remover uma família da criança.
+drop policy if exists fc_select on public.familia_crianca;
+create policy fc_select on public.familia_crianca for select using (
+  familia_id = auth.uid() or public.e_terapeuta_da(crianca_id)
+);
+drop policy if exists fc_delete on public.familia_crianca;
+create policy fc_delete on public.familia_crianca for delete using (public.e_terapeuta_da(crianca_id));
+
+-- convites: só o terapeuta da criança. A família nunca lê a tabela — usa
+-- ver_convite()/aceitar_convite(), que só revelam o necessário.
+drop policy if exists convites_select on public.convites;
+create policy convites_select on public.convites for select using (public.e_terapeuta_da(crianca_id));
+drop policy if exists convites_insert on public.convites;
+create policy convites_insert on public.convites for insert with check (
+  criado_por = auth.uid() and public.e_terapeuta_da(crianca_id)
+);
+drop policy if exists convites_delete on public.convites;
+create policy convites_delete on public.convites for delete using (public.e_terapeuta_da(crianca_id));
+
+-- programas, sessoes, tarefas: terapeuta escreve, família lê.
+drop policy if exists programas_select on public.programas;
+create policy programas_select on public.programas for select using (public.tem_acesso(crianca_id));
+drop policy if exists programas_write on public.programas;
+create policy programas_write on public.programas for all
+  using (public.e_terapeuta_da(crianca_id)) with check (public.e_terapeuta_da(crianca_id));
+
+drop policy if exists sessoes_select on public.sessoes;
+create policy sessoes_select on public.sessoes for select using (public.tem_acesso(crianca_id));
+drop policy if exists sessoes_write on public.sessoes;
+create policy sessoes_write on public.sessoes for all
+  using (public.e_terapeuta_da(crianca_id))
+  with check (public.e_terapeuta_da(crianca_id) and terapeuta_id = auth.uid());
+
+drop policy if exists registros_select on public.registros;
+create policy registros_select on public.registros for select using (
+  exists (select 1 from public.sessoes s where s.id = sessao_id and public.tem_acesso(s.crianca_id))
+);
+drop policy if exists registros_write on public.registros;
+create policy registros_write on public.registros for all
+  using (exists (select 1 from public.sessoes s where s.id = sessao_id and public.e_terapeuta_da(s.crianca_id)))
+  with check (
+    exists (
+      select 1 from public.sessoes s
+      join public.programas p on p.id = programa_id and p.crianca_id = s.crianca_id
+      where s.id = sessao_id and public.e_terapeuta_da(s.crianca_id)
+    )
+  );
+
+drop policy if exists tarefas_select on public.tarefas;
+create policy tarefas_select on public.tarefas for select using (public.tem_acesso(crianca_id));
+drop policy if exists tarefas_write on public.tarefas;
+create policy tarefas_write on public.tarefas for all
+  using (public.e_terapeuta_da(crianca_id)) with check (public.e_terapeuta_da(crianca_id));
+
+-- mensagens: os dois lados leem e escrevem, sempre em nome próprio.
+drop policy if exists mensagens_select on public.mensagens;
+create policy mensagens_select on public.mensagens for select using (public.tem_acesso(crianca_id));
+drop policy if exists mensagens_insert on public.mensagens;
+create policy mensagens_insert on public.mensagens for insert with check (
+  autor_id = auth.uid() and public.tem_acesso(crianca_id)
+);
+
+-- ---------------------------------------------------------------- funções do app
+
+-- Mostra para quem abriu o link só o primeiro nome da criança e se o convite
+-- ainda vale — nada além disso, mesmo sem login.
+create or replace function public.ver_convite(t uuid)
+returns table (primeiro_nome text, valido boolean)
+language sql stable security definer set search_path = public as $$
+  select split_part(c.nome, ' ', 1),
+         (cv.usado_em is null and cv.expira_em > now())
+  from public.convites cv
+  join public.criancas c on c.id = cv.crianca_id
+  where cv.token = t;
+$$;
+
+create or replace function public.aceitar_convite(t uuid)
+returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  cv public.convites%rowtype;
+begin
+  if auth.uid() is null then
+    raise exception 'login necessário';
+  end if;
+  if not exists (select 1 from public.profiles where id = auth.uid() and papel = 'familia') then
+    raise exception 'esta conta não é de família';
+  end if;
+
+  select * into cv from public.convites where token = t for update;
+  if not found or cv.usado_em is not null or cv.expira_em <= now() then
+    raise exception 'convite inválido ou expirado';
+  end if;
+
+  insert into public.familia_crianca (crianca_id, familia_id)
+  values (cv.crianca_id, auth.uid())
+  on conflict do nothing;
+
+  update public.convites set usado_em = now(), usado_por = auth.uid() where token = t;
+  return cv.crianca_id;
+end;
+$$;
+
+-- A família só marca/desmarca "feita"; título e instruções ficam intocados.
+create or replace function public.marcar_tarefa(tarefa uuid, feita boolean)
+returns void
+language plpgsql security definer set search_path = public as $$
+declare
+  c uuid;
+begin
+  select crianca_id into c from public.tarefas where id = tarefa;
+  if c is null or not public.tem_acesso(c) then
+    raise exception 'tarefa não encontrada';
+  end if;
+  update public.tarefas
+     set concluida_em = case when feita then now() else null end,
+         concluida_por = case when feita then auth.uid() else null end
+   where id = tarefa;
+end;
+$$;
+
+revoke all on function public.ver_convite(uuid) from public;
+revoke all on function public.aceitar_convite(uuid) from public;
+revoke all on function public.marcar_tarefa(uuid, boolean) from public;
+grant execute on function public.ver_convite(uuid) to anon, authenticated;
+grant execute on function public.aceitar_convite(uuid) to authenticated;
+grant execute on function public.marcar_tarefa(uuid, boolean) to authenticated;
