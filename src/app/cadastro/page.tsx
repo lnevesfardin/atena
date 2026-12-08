@@ -7,7 +7,7 @@ export default function Cadastro() {
   return (
     <PaginaAuth
       titulo="Criar conta de terapeuta"
-      subtitulo="Famílias não precisam criar conta aqui: elas entram pelo link de convite que você envia."
+      subtitulo="Para criar a conta você precisa do código de acesso do administrador. Famílias não precisam criar conta aqui: elas entram pelo link de convite que você envia."
     >
       <ActionForm action={cadastrarTerapeuta} rotulo="Criar conta" rotuloEnviando="Criando...">
         <label className="rotulo">
@@ -21,6 +21,10 @@ export default function Cadastro() {
         <label className="rotulo">
           Senha (mínimo 8 caracteres)
           <input name="senha" type="password" autoComplete="new-password" minLength={8} required className="campo" />
+        </label>
+        <label className="rotulo">
+          Código de acesso
+          <input name="codigo" autoComplete="off" autoCapitalize="none" spellCheck={false} required className="campo" />
         </label>
       </ActionForm>
       <p className="mt-4 text-sm text-stone-500">

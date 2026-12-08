@@ -98,23 +98,57 @@ create index if not exists registros_programa_idx on public.registros (programa_
 create index if not exists tarefas_crianca_idx on public.tarefas (crianca_id);
 create index if not exists mensagens_crianca_idx on public.mensagens (crianca_id, criado_em);
 
+-- Código de acesso para criar conta de terapeuta. Fica só como hash (sha256 do
+-- código em minúsculas) e a tabela não tem nenhuma policy: ninguém lê pelo
+-- app. Sem código cadastrado, ninguém consegue criar conta de terapeuta.
+create table if not exists public.config (
+  chave text primary key,
+  valor text not null
+);
+alter table public.config enable row level security;
+revoke all on public.config from anon, authenticated;
+
 -- ---------------------------------------------------------------- perfil automático
+
+-- Confere o código de acesso de terapeuta. O app usa para dar uma mensagem
+-- clara; a barreira de verdade é o gatilho abaixo, porque a chave pública do
+-- Supabase permite chamar o cadastro direto, sem passar pelas telas do site.
+create or replace function public.codigo_terapeuta_ok(c text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.config
+    where chave = 'hash_codigo_terapeuta'
+      and valor = encode(sha256(convert_to(lower(trim(coalesce(c, ''))), 'UTF8')), 'hex')
+  );
+$$;
 
 -- Toda conta nova ganha perfil. O papel vem do cadastro: só 'terapeuta' ou
 -- 'familia' — qualquer outro valor vira 'familia', que sem convite não
--- enxerga nada.
+-- enxerga nada. Criar conta de terapeuta exige o código de acesso; sem ele o
+-- cadastro inteiro é recusado.
 create or replace function public.criar_perfil()
 returns trigger
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  novo_papel text := case when new.raw_user_meta_data ->> 'papel' = 'terapeuta' then 'terapeuta' else 'familia' end;
 begin
+  if novo_papel = 'terapeuta' and not public.codigo_terapeuta_ok(new.raw_user_meta_data ->> 'codigo') then
+    raise exception 'Código de acesso de terapeuta inválido.';
+  end if;
+
   insert into public.profiles (id, nome, papel)
   values (
     new.id,
     coalesce(left(new.raw_user_meta_data ->> 'nome', 120), ''),
-    case when new.raw_user_meta_data ->> 'papel' = 'terapeuta' then 'terapeuta' else 'familia' end
+    novo_papel
   )
   on conflict (id) do nothing;
   return new;

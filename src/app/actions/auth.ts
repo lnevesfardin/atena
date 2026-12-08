@@ -11,6 +11,7 @@ import type { ActionState } from "@/lib/tipos";
 const email = z.string().trim().toLowerCase().email("E-mail inválido.");
 const senha = z.string().min(8, "A senha precisa ter pelo menos 8 caracteres.").max(72);
 const nome = z.string().trim().min(2, "Informe seu nome.").max(120);
+const codigoAcesso = z.string().trim().min(1, "Informe o código de acesso.").max(100);
 
 function traduzir(erro: AuthError): string {
   const msg = erro.message ?? "";
@@ -29,6 +30,9 @@ function traduzir(erro: AuthError): string {
   // Remetente padrão do Supabase só entrega para a equipe do projeto.
   if (codigo === "email_address_not_authorized" || /not authorized/i.test(msg)) {
     return "O site ainda não está liberado para enviar e-mail a este endereço. Avise o administrador.";
+  }
+  if (/database error saving new user/i.test(msg)) {
+    return "Não foi possível criar a conta. Confira o código de acesso ou avise o administrador.";
   }
   if (/error sending .*email/i.test(msg)) {
     return "Não conseguimos enviar o e-mail de confirmação agora. Tente de novo mais tarde ou avise o administrador.";
@@ -67,19 +71,29 @@ export async function entrar(_: ActionState, dados: FormData): Promise<ActionSta
 }
 
 export async function cadastrarTerapeuta(_: ActionState, dados: FormData): Promise<ActionState> {
-  const parsed = z.object({ nome, email, senha }).safeParse({
+  const parsed = z.object({ nome, email, senha, codigo: codigoAcesso }).safeParse({
     nome: dados.get("nome"),
     email: dados.get("email"),
     senha: dados.get("senha"),
+    codigo: dados.get("codigo"),
   });
   if (!parsed.success) return { erro: parsed.error.issues[0].message };
 
   const supabase = await createClient();
+
+  // Pré-checagem só para dar uma mensagem clara. Quem barra de verdade é o
+  // gatilho do banco (schema.sql), que vale também para quem chama o Supabase
+  // direto, sem passar por esta tela.
+  const { data: codigoOk } = await supabase.rpc("codigo_terapeuta_ok", { c: parsed.data.codigo });
+  if (codigoOk !== true) {
+    return { erro: "Código de acesso incorreto. Peça o código ao administrador do site." };
+  }
+
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.senha,
     options: {
-      data: { nome: parsed.data.nome, papel: "terapeuta" },
+      data: { nome: parsed.data.nome, papel: "terapeuta", codigo: parsed.data.codigo },
       emailRedirectTo: `${await origem()}/auth/callback`,
     },
   });

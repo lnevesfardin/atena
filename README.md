@@ -14,6 +14,18 @@ Stack: Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind 4
 3. **Variáveis:** copie `.env.example` para `.env.local` e preencha com a URL e a chave `anon` do projeto (*Project Settings → API*). Na Vercel, cadastre as mesmas duas variáveis.
 4. **Rodar localmente:** `npm install` e depois `npm run dev`.
 
+## Cadastro de terapeuta (código de acesso)
+
+Quem cria conta de terapeuta precisa de um código de acesso, conferido pelo banco (não só pela tela). O banco guarda só o hash do código. Sem código cadastrado, ninguém consegue criar conta de terapeuta. Para definir ou trocar o código, rode no SQL Editor (troque `NOVO-CODIGO`; maiúsculas e minúsculas não importam):
+
+```sql
+insert into public.config (chave, valor)
+values ('hash_codigo_terapeuta', encode(sha256(convert_to(lower(trim('NOVO-CODIGO')), 'UTF8')), 'hex'))
+on conflict (chave) do update set valor = excluded.valor;
+```
+
+Famílias não usam esse código: entram pelo link de convite, que é de uso único.
+
 ## Segurança e LGPD
 
 A barreira de acesso está no banco (RLS em todas as tabelas), não só nas telas:
