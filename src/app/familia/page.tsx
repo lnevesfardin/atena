@@ -13,7 +13,7 @@ export default async function PainelFamilia() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-stone-900">Olá!</h1>
+      <h1 className="text-2xl font-bold tracking-tight text-tinta">Olá!</h1>
       {criancas.length === 0 ? (
         <div className="cartao mt-4 text-sm text-stone-600">
           Sua conta ainda não está ligada a nenhuma criança. Abra o link de convite que o terapeuta enviou
@@ -24,7 +24,7 @@ export default async function PainelFamilia() {
           {criancas.map((c) => (
             <li key={c.id}>
               <Link href={`/familia/criancas/${c.id}`} className="cartao block hover:border-marca-500">
-                <p className="font-semibold text-stone-900">{c.nome}</p>
+                <p className="font-semibold text-tinta">{c.nome}</p>
                 <p className="mt-1 text-sm text-marca-700">Ver progresso →</p>
               </Link>
             </li>

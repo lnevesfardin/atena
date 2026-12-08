@@ -13,7 +13,7 @@ export function Mensagens({
 }) {
   return (
     <section className="cartao">
-      <h2 className="font-semibold text-stone-900">Mensagens</h2>
+      <h2 className="font-semibold text-tinta">Mensagens</h2>
       <ul className="mt-3 max-h-96 space-y-2 overflow-y-auto">
         {mensagens.length === 0 && <li className="text-sm text-stone-500">Nenhuma mensagem ainda.</li>}
         {mensagens.map((m) => {

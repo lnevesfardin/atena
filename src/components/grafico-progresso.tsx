@@ -1,9 +1,18 @@
 import { formatarData, percentual } from "@/lib/aba";
+import { COR_PADRAO } from "@/lib/cores";
 
 type Ponto = { data: string; acertos: number; tentativas: number };
 
 // SVG renderizado no servidor: sem biblioteca de gráfico nem JS no navegador.
-export function GraficoProgresso({ pontos, titulo }: { pontos: Ponto[]; titulo: string }) {
+export function GraficoProgresso({
+  pontos,
+  titulo,
+  cor = COR_PADRAO,
+}: {
+  pontos: Ponto[];
+  titulo: string;
+  cor?: string;
+}) {
   if (pontos.length === 0) {
     return <p className="text-sm text-stone-500">Ainda não há sessões registradas para este objetivo.</p>;
   }
@@ -34,20 +43,20 @@ export function GraficoProgresso({ pontos, titulo }: { pontos: Ponto[]; titulo: 
         })}
         <polyline
           fill="none"
-          stroke="#2f8f7f"
+          stroke={cor}
           strokeWidth={2.5}
           strokeLinejoin="round"
           points={coords.map((c) => `${c.x},${c.y}`).join(" ")}
         />
         {coords.map((c, i) => (
-          <circle key={i} cx={c.x} cy={c.y} r={3.5} fill="#2f8f7f">
+          <circle key={i} cx={c.x} cy={c.y} r={3.5} fill={cor}>
             <title>{`${formatarData(c.data)}: ${c.pct}%`}</title>
           </circle>
         ))}
       </svg>
       <figcaption className="mt-1 flex justify-between text-xs text-stone-500">
         <span>{formatarData(coords[0].data)}</span>
-        <span className="font-medium text-marca-700">Última sessão: {ultimo.pct}% de acertos</span>
+        <span className="font-medium text-tinta">Última sessão: {ultimo.pct}% de acertos</span>
       </figcaption>
     </figure>
   );

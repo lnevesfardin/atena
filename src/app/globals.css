@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
+/* Cores tiradas da logo: azul (botões e links), marinho (títulos e texto de
+   destaque). Contraste sobre branco: marinho 11,8:1, azul 6,2:1, link 8,1:1. */
 @theme {
-  --color-marca-50: #eef7f5;
-  --color-marca-100: #d5ece7;
-  --color-marca-500: #2f8f7f;
-  --color-marca-600: #237566;
-  --color-marca-700: #1c5e52;
-  --color-calor-400: #f2b45a;
+  --color-marca-50: #eef5fd;
+  --color-marca-100: #d7e7fa;
+  --color-marca-500: #1f6fe0;
+  --color-marca-600: #0058d8;
+  --color-marca-700: #0049b3;
+  --color-tinta: #04386c;
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -14,22 +16,41 @@ body {
   @apply bg-stone-50 text-stone-800 antialiased;
 }
 
-.campo {
-  @apply mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-100;
+/* Em @layer components, para que classes como py-1.5, hover:border-* ou
+   bg-marca-50 colocadas junto de .botao/.cartao/.campo realmente valham. */
+@layer components {
+  .campo {
+    @apply mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-tinta focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-100;
+  }
+
+  .rotulo {
+    @apply block text-sm font-medium text-stone-700;
+  }
+
+  .botao {
+    @apply inline-flex items-center justify-center rounded-lg bg-marca-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-marca-700 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  .botao-secundario {
+    @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100;
+  }
+
+  .cartao {
+    @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm;
+  }
 }
 
-.rotulo {
-  @apply block text-sm font-medium text-stone-700;
+/* Impressão do relatório: sem sombra, sem fundo cinza, margens de folha. */
+@page {
+  margin: 14mm;
 }
 
-.botao {
-  @apply inline-flex items-center justify-center rounded-lg bg-marca-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-marca-700 disabled:cursor-not-allowed disabled:opacity-60;
-}
+@media print {
+  body {
+    background: #fff;
+  }
 
-.botao-secundario {
-  @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100;
-}
-
-.cartao {
-  @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm;
+  .cartao {
+    box-shadow: none;
+  }
 }

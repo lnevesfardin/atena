@@ -3,17 +3,23 @@ import {
   alternarPrograma,
   criarPrograma,
   criarTarefa,
+  editarCrianca,
+  editarPrograma,
   excluirSessao,
   excluirTarefa,
   gerarConvite,
   registrarSessao,
+  removerFamilia,
+  revogarConvites,
 } from "@/app/actions/crianca";
 import { ActionForm } from "@/components/action-form";
 import { Copiar } from "@/components/copiar";
 import { GraficoProgresso } from "@/components/grafico-progresso";
+import { MarcadorObjetivo } from "@/components/marcador-objetivo";
 import { Mensagens } from "@/components/mensagens";
 import { NIVEIS_AJUDA, formatarData, percentual, rotuloAjuda } from "@/lib/aba";
 import { exigirPapel } from "@/lib/auth";
+import { coresPorPrograma } from "@/lib/cores";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
@@ -37,15 +43,17 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
       .gt("expira_em", new Date().toISOString())
       .order("criado_em", { ascending: false })
       .limit(1),
-    supabase.from("familia_crianca").select("familia:profiles(nome)").eq("crianca_id", id),
+    supabase.from("familia_crianca").select("familia_id, familia:profiles(nome)").eq("crianca_id", id),
   ]);
   const convite = convites?.[0];
   const base = await origem();
-  const nomesFamilias = ((familias ?? []) as unknown as { familia: { nome: string } | null }[])
-    .map((f) => f.familia?.nome || "Família")
-    .filter(Boolean);
+  const familiasConectadas = ((familias ?? []) as unknown as {
+    familia_id: string;
+    familia: { nome: string } | null;
+  }[]).map((f) => ({ id: f.familia_id, nome: f.familia?.nome || "Família" }));
 
   const ativos = programas.filter((p) => p.ativo);
+  const cores = coresPorPrograma(programas);
   const tituloDe = new Map(programas.map((p) => [p.id, p.titulo]));
 
   return (
@@ -54,25 +62,75 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
         <Link href="/terapeuta" className="text-sm text-stone-500 hover:text-stone-800">
           ← Crianças
         </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-stone-900">{crianca.nome}</h1>
+        <h1 className="mt-1 text-2xl font-bold tracking-tight text-tinta">{crianca.nome}</h1>
         {crianca.data_nascimento && (
           <p className="text-sm text-stone-500">Nascimento: {formatarData(crianca.data_nascimento)}</p>
         )}
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
+          <Link
+            href={`/terapeuta/criancas/${id}/relatorio`}
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Relatório para imprimir
+          </Link>
+        </div>
+        <details className="mt-2">
+          <summary className="cursor-pointer text-sm font-medium text-marca-700 hover:underline">
+            Editar dados da criança
+          </summary>
+          <div className="mt-3 max-w-md">
+            <ActionForm action={editarCrianca} rotulo="Salvar dados" rotuloEnviando="Salvando...">
+              <input type="hidden" name="crianca_id" value={id} />
+              <label className="rotulo">
+                Nome
+                <input name="nome" required maxLength={120} defaultValue={crianca.nome} className="campo" />
+              </label>
+              <label className="rotulo">
+                Data de nascimento (opcional)
+                <input
+                  name="data_nascimento"
+                  type="date"
+                  defaultValue={crianca.data_nascimento ?? ""}
+                  className="campo"
+                />
+              </label>
+            </ActionForm>
+          </div>
+        </details>
       </div>
 
       <section className="cartao">
-        <h2 className="font-semibold text-stone-900">Família</h2>
-        <p className="mt-1 text-sm text-stone-600">
-          {nomesFamilias.length > 0
-            ? `Acompanhando: ${nomesFamilias.join(", ")}.`
-            : "Nenhuma família conectada ainda."}
-        </p>
+        <h2 className="font-semibold text-tinta">Família</h2>
+        {familiasConectadas.length === 0 ? (
+          <p className="mt-1 text-sm text-stone-600">Nenhuma família conectada ainda.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-stone-100">
+            {familiasConectadas.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-2 py-2 text-sm">
+                <span className="text-stone-700">{f.nome}</span>
+                <form action={removerFamilia}>
+                  <input type="hidden" name="crianca_id" value={id} />
+                  <input type="hidden" name="familia_id" value={f.id} />
+                  <button type="submit" className="text-xs text-rose-600 hover:underline">
+                    Remover acesso
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
         {convite ? (
-          <div className="mt-3 space-y-1">
+          <div className="mt-3 space-y-2">
             <p className="text-sm text-stone-600">
               Link de convite (vale até {formatarData(convite.expira_em)}, uso único):
             </p>
             <Copiar texto={`${base}/convite/${convite.token}`} />
+            <form action={revogarConvites}>
+              <input type="hidden" name="crianca_id" value={id} />
+              <button type="submit" className="text-xs text-rose-600 hover:underline">
+                Revogar este link
+              </button>
+            </form>
           </div>
         ) : (
           <div className="mt-3">
@@ -85,7 +143,7 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="cartao">
-          <h2 className="font-semibold text-stone-900">Registrar sessão</h2>
+          <h2 className="font-semibold text-tinta">Registrar sessão</h2>
           {ativos.length === 0 && (
             <p className="mt-1 text-sm text-stone-500">Cadastre objetivos abaixo para registrar tentativas.</p>
           )}
@@ -138,14 +196,17 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
         </section>
 
         <section className="cartao">
-          <h2 className="font-semibold text-stone-900">Objetivos</h2>
+          <h2 className="font-semibold text-tinta">Objetivos</h2>
           <ul className="mt-3 space-y-4">
             {programas.length === 0 && <li className="text-sm text-stone-500">Nenhum objetivo ainda.</li>}
             {programas.map((p) => (
               <li key={p.id} className={p.ativo ? "" : "opacity-60"}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium text-stone-900">{p.titulo}</p>
+                    <p className="flex items-center gap-2 font-medium text-tinta">
+                      <MarcadorObjetivo cor={cores.get(p.id)!} />
+                      {p.titulo}
+                    </p>
                     {p.descricao_familia && <p className="text-sm text-stone-500">{p.descricao_familia}</p>}
                   </div>
                   <form action={alternarPrograma}>
@@ -157,8 +218,33 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
                     </button>
                   </form>
                 </div>
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-xs font-medium text-marca-700 hover:underline">
+                    Editar objetivo
+                  </summary>
+                  <div className="mt-2">
+                    <ActionForm action={editarPrograma} rotulo="Salvar objetivo" rotuloEnviando="Salvando...">
+                      <input type="hidden" name="programa_id" value={p.id} />
+                      <input type="hidden" name="crianca_id" value={id} />
+                      <label className="rotulo">
+                        Nome do objetivo
+                        <input name="titulo" required maxLength={120} defaultValue={p.titulo} className="campo" />
+                      </label>
+                      <label className="rotulo">
+                        Explicação para a família
+                        <textarea
+                          name="descricao_familia"
+                          rows={2}
+                          maxLength={1000}
+                          defaultValue={p.descricao_familia}
+                          className="campo"
+                        />
+                      </label>
+                    </ActionForm>
+                  </div>
+                </details>
                 <div className="mt-2">
-                  <GraficoProgresso titulo={p.titulo} pontos={serieDoPrograma(sessoes, p.id)} />
+                  <GraficoProgresso titulo={p.titulo} pontos={serieDoPrograma(sessoes, p.id)} cor={cores.get(p.id)} />
                 </div>
               </li>
             ))}
@@ -189,13 +275,13 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
       </div>
 
       <section className="cartao">
-        <h2 className="font-semibold text-stone-900">Histórico de sessões</h2>
+        <h2 className="font-semibold text-tinta">Histórico de sessões</h2>
         <ul className="mt-3 divide-y divide-stone-100">
           {sessoes.length === 0 && <li className="text-sm text-stone-500">Nenhuma sessão registrada.</li>}
           {sessoes.map((s) => (
             <li key={s.id} className="py-3">
               <div className="flex items-center justify-between">
-                <p className="font-medium text-stone-900">{formatarData(s.data)}</p>
+                <p className="font-medium text-tinta">{formatarData(s.data)}</p>
                 <form action={excluirSessao}>
                   <input type="hidden" name="sessao_id" value={s.id} />
                   <input type="hidden" name="crianca_id" value={id} />
@@ -220,13 +306,13 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
 
       <div className="grid gap-6 lg:grid-cols-2">
         <section className="cartao">
-          <h2 className="font-semibold text-stone-900">Tarefas para casa</h2>
+          <h2 className="font-semibold text-tinta">Tarefas para casa</h2>
           <ul className="mt-3 space-y-2">
             {tarefas.length === 0 && <li className="text-sm text-stone-500">Nenhuma tarefa enviada.</li>}
             {tarefas.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-2 text-sm">
                 <div>
-                  <p className="font-medium text-stone-900">
+                  <p className="font-medium text-tinta">
                     {t.concluida_em ? "✓ " : ""}
                     {t.titulo}
                   </p>

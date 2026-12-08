@@ -6,7 +6,7 @@ export default async function LayoutFamilia({ children }: { children: React.Reac
   return (
     <>
       <Cabecalho nome={perfil.nome} inicio="/familia" />
-      <main className="mx-auto max-w-3xl px-4 py-8">{children}</main>
+      <main className="mx-auto max-w-3xl px-4 py-8 print:max-w-none print:p-0">{children}</main>
     </>
   );
 }

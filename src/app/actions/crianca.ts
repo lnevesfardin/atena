@@ -19,14 +19,17 @@ function atualizar(criancaId: string) {
 // a RLS barrando é o caso esperado de "sem permissão".
 const ERRO = { erro: "Não foi possível salvar. Confira os dados e tente de novo." };
 
+const dadosCrianca = z.object({
+  nome: z.string().trim().min(1, "Informe o nome da criança.").max(120),
+  data_nascimento: z.union([z.literal(""), z.iso.date()]).transform((v) => v || null),
+});
+
 export async function criarCrianca(_: ActionState, dados: FormData): Promise<ActionState> {
   const perfil = await exigirPapel("terapeuta");
-  const parsed = z
-    .object({
-      nome: z.string().trim().min(1, "Informe o nome da criança.").max(120),
-      data_nascimento: z.union([z.literal(""), z.iso.date()]).transform((v) => v || null),
-    })
-    .safeParse({ nome: dados.get("nome"), data_nascimento: dados.get("data_nascimento") ?? "" });
+  const parsed = dadosCrianca.safeParse({
+    nome: dados.get("nome"),
+    data_nascimento: dados.get("data_nascimento") ?? "",
+  });
   if (!parsed.success) return { erro: parsed.error.issues[0].message };
 
   const supabase = await createClient();
@@ -39,18 +42,70 @@ export async function criarCrianca(_: ActionState, dados: FormData): Promise<Act
   redirect(`/terapeuta/criancas/${data.id}`);
 }
 
+export async function editarCrianca(_: ActionState, dados: FormData): Promise<ActionState> {
+  await exigirPapel("terapeuta");
+  const criancaId = id.safeParse(dados.get("crianca_id"));
+  if (!criancaId.success) return ERRO;
+  const parsed = dadosCrianca.safeParse({
+    nome: dados.get("nome"),
+    data_nascimento: dados.get("data_nascimento") ?? "",
+  });
+  if (!parsed.success) return { erro: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("criancas").update(parsed.data).eq("id", criancaId.data);
+  if (error) return ERRO;
+  atualizar(criancaId.data);
+  return { ok: "Dados da criança atualizados." };
+}
+
+// Cada link novo substitui os pendentes: um link antigo que vazou não
+// continua dando acesso à criança por 14 dias.
 export async function gerarConvite(_: ActionState, dados: FormData): Promise<ActionState> {
   const perfil = await exigirPapel("terapeuta");
   const criancaId = id.safeParse(dados.get("crianca_id"));
   if (!criancaId.success) return ERRO;
 
   const supabase = await createClient();
+  const { error: erroApagar } = await supabase
+    .from("convites")
+    .delete()
+    .eq("crianca_id", criancaId.data)
+    .is("usado_em", null);
+  if (erroApagar) return ERRO;
+
   const { error } = await supabase
     .from("convites")
     .insert({ crianca_id: criancaId.data, criado_por: perfil.id });
   if (error) return ERRO;
   atualizar(criancaId.data);
   return { ok: "Link gerado. Copie e envie para a família." };
+}
+
+export async function revogarConvites(dados: FormData) {
+  await exigirPapel("terapeuta");
+  const criancaId = id.safeParse(dados.get("crianca_id"));
+  if (!criancaId.success) return;
+
+  const supabase = await createClient();
+  await supabase.from("convites").delete().eq("crianca_id", criancaId.data).is("usado_em", null);
+  atualizar(criancaId.data);
+}
+
+export async function removerFamilia(dados: FormData) {
+  await exigirPapel("terapeuta");
+  const parsed = z
+    .object({ crianca_id: id, familia_id: id })
+    .safeParse({ crianca_id: dados.get("crianca_id"), familia_id: dados.get("familia_id") });
+  if (!parsed.success) return;
+
+  const supabase = await createClient();
+  await supabase
+    .from("familia_crianca")
+    .delete()
+    .eq("crianca_id", parsed.data.crianca_id)
+    .eq("familia_id", parsed.data.familia_id);
+  atualizar(parsed.data.crianca_id);
 }
 
 export async function criarPrograma(_: ActionState, dados: FormData): Promise<ActionState> {
@@ -73,6 +128,34 @@ export async function criarPrograma(_: ActionState, dados: FormData): Promise<Ac
   if (error) return ERRO;
   atualizar(parsed.data.crianca_id);
   return { ok: "Objetivo adicionado." };
+}
+
+export async function editarPrograma(_: ActionState, dados: FormData): Promise<ActionState> {
+  await exigirPapel("terapeuta");
+  const parsed = z
+    .object({
+      programa_id: id,
+      crianca_id: id,
+      titulo: z.string().trim().min(1, "Dê um nome ao objetivo.").max(120),
+      descricao_familia: z.string().trim().max(1000),
+    })
+    .safeParse({
+      programa_id: dados.get("programa_id"),
+      crianca_id: dados.get("crianca_id"),
+      titulo: dados.get("titulo"),
+      descricao_familia: dados.get("descricao_familia") ?? "",
+    });
+  if (!parsed.success) return { erro: parsed.error.issues[0].message };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("programas")
+    .update({ titulo: parsed.data.titulo, descricao_familia: parsed.data.descricao_familia })
+    .eq("id", parsed.data.programa_id)
+    .eq("crianca_id", parsed.data.crianca_id);
+  if (error) return ERRO;
+  atualizar(parsed.data.crianca_id);
+  return { ok: "Objetivo atualizado." };
 }
 
 export async function alternarPrograma(dados: FormData) {

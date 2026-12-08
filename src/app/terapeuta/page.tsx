@@ -15,7 +15,7 @@ export default async function PainelTerapeuta() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_320px]">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">Crianças</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-tinta">Crianças</h1>
         {criancas.length === 0 ? (
           <p className="mt-4 text-sm text-stone-500">
             Nenhuma criança cadastrada ainda. Comece pelo formulário ao lado.
@@ -25,7 +25,7 @@ export default async function PainelTerapeuta() {
             {criancas.map((c) => (
               <li key={c.id}>
                 <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block hover:border-marca-500">
-                  <p className="font-semibold text-stone-900">{c.nome}</p>
+                  <p className="font-semibold text-tinta">{c.nome}</p>
                   <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
                 </Link>
               </li>
@@ -35,7 +35,7 @@ export default async function PainelTerapeuta() {
       </section>
 
       <aside className="cartao h-fit">
-        <h2 className="font-semibold text-stone-900">Cadastrar criança</h2>
+        <h2 className="font-semibold text-tinta">Cadastrar criança</h2>
         <div className="mt-3">
           <ActionForm action={criarCrianca} rotulo="Cadastrar">
             <label className="rotulo">
