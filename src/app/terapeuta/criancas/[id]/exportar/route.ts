@@ -1,6 +1,7 @@
 import { exigirPapel } from "@/lib/auth";
-import { NIVEIS_AJUDA, rotuloComoFoi } from "@/lib/aba";
+import { NIVEIS_AJUDA, formatarHora, rotuloComoFoi } from "@/lib/aba";
 import { carregarFicha } from "@/lib/dados";
+import { createClient } from "@/lib/supabase/server";
 
 // Excel em português espera ";" como separador e UTF-8 com BOM para acentuar certo.
 const SEP = ";";
@@ -35,10 +36,40 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   await exigirPapel("terapeuta");
   const { crianca, programas, sessoes, tarefas } = await carregarFicha(id);
 
-  const tipo = new URL(request.url).searchParams.get("tipo") === "tarefas" ? "tarefas" : "sessoes";
+  const pedido = new URL(request.url).searchParams.get("tipo");
+  const tipo = pedido === "tarefas" || pedido === "comportamentos" ? pedido : "sessoes";
   const linhas: string[] = [];
 
-  if (tipo === "sessoes") {
+  if (tipo === "comportamentos") {
+    const supabase = await createClient();
+    const { data: comps } = await supabase.from("comportamentos").select("id, nome, tipo").eq("crianca_id", id);
+    const porId = new Map((comps ?? []).map((c) => [c.id as string, c as { nome: string; tipo: string }]));
+    const { data: eps } = porId.size
+      ? await supabase
+          .from("ocorrencias")
+          .select("comportamento_id, data, segundos, antecedente, consequencia, observacao, criado_em")
+          .in("comportamento_id", [...porId.keys()])
+          .order("data")
+          .order("criado_em")
+          .limit(20000)
+      : { data: [] };
+    linhas.push(linha(["Data", "Hora", "Comportamento", "Medida", "Duração (s)", "Antes", "Depois", "Observação"]));
+    for (const o of eps ?? []) {
+      const c = porId.get(o.comportamento_id as string);
+      linhas.push(
+        linha([
+          o.data,
+          formatarHora(o.criado_em),
+          c?.nome ?? "",
+          c?.tipo === "duracao" ? "Duração" : "Frequência",
+          o.segundos,
+          o.antecedente,
+          o.consequencia,
+          o.observacao,
+        ])
+      );
+    }
+  } else if (tipo === "sessoes") {
     const tituloDe = new Map(programas.map((p) => [p.id, p.titulo]));
     const ajudaDe = new Map(NIVEIS_AJUDA.map((n) => [n.valor, n.terapeuta]));
     linhas.push(linha(["Data", "Objetivo", "Acertos", "Tentativas", "Percentual", "Nível de ajuda", "Resumo para a família"]));

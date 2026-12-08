@@ -54,6 +54,31 @@ export type Tarefa = {
   obs_familia: string;
 };
 
+export type TipoComportamento = "frequencia" | "duracao";
+
+export type Comportamento = {
+  id: string;
+  nome: string;
+  tipo: TipoComportamento;
+  descricao: string;
+  visivel_familia: boolean;
+  ativo: boolean;
+};
+
+export type Ocorrencia = {
+  id: string;
+  comportamento_id: string;
+  data: string;
+  segundos: number | null;
+  antecedente: string;
+  consequencia: string;
+  observacao: string;
+  criado_em: string;
+};
+
+/** Total de um dia: nº de episódios (frequência) ou segundos (duração). */
+export type PontoComportamento = { data: string; total: number };
+
 export type Mensagem = {
   id: string;
   texto: string;

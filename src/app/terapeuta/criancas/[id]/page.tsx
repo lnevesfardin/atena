@@ -21,10 +21,12 @@ import { Copiar } from "@/components/copiar";
 import { GraficoProgresso } from "@/components/grafico-progresso";
 import { MarcadorObjetivo } from "@/components/marcador-objetivo";
 import { Mensagens } from "@/components/mensagens";
+import { SecaoComportamentos } from "@/components/secao-comportamentos";
 import {
   NIVEIS_AJUDA,
   formatarData,
   formatarDataHora,
+  hojeNoBrasil,
   linkSeguro,
   paraCampoDataHora,
   percentual,
@@ -33,19 +35,25 @@ import {
 } from "@/lib/aba";
 import { exigirPapel } from "@/lib/auth";
 import { coresPorPrograma } from "@/lib/cores";
+import { carregarComportamentos, diaValido } from "@/lib/comportamentos";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
 import { linkAvisoWhatsApp } from "@/lib/whatsapp";
 
-function hojeNoBrasil(): string {
-  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-}
-
-export default async function FichaTerapeuta({ params }: { params: Promise<{ id: string }> }) {
+export default async function FichaTerapeuta({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ dia?: string }>;
+}) {
   const { id } = await params;
+  const { dia: diaPedido } = await searchParams;
   const perfil = await exigirPapel("terapeuta");
   const { crianca, programas, sessoes, tarefas, mensagens } = await carregarFicha(id);
+  const dia = diaValido(diaPedido);
+  const comportamentos = await carregarComportamentos(id, dia);
 
   const supabase = await createClient();
   const [{ data: convites }, { data: familias }] = await Promise.all([
@@ -110,6 +118,12 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
             className="text-sm font-medium text-marca-700 hover:underline"
           >
             Baixar tarefas (CSV)
+          </a>
+          <a
+            href={`/terapeuta/criancas/${id}/exportar?tipo=comportamentos`}
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Baixar comportamentos (CSV)
           </a>
           <a
             href={linkAvisoWhatsApp(primeiroNome, base)}
@@ -392,6 +406,8 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
           </div>
         </section>
       </div>
+
+      <SecaoComportamentos criancaId={id} dia={dia} dados={comportamentos} />
 
       <section className="cartao">
         <h2 className="font-semibold text-tinta">Histórico de sessões</h2>

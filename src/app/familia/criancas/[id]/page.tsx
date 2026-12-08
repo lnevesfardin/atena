@@ -2,18 +2,21 @@ import Link from "next/link";
 import { marcarTarefa } from "@/app/actions/crianca";
 import { ActionForm } from "@/components/action-form";
 import { BotaoAcao } from "@/components/botao-acao";
+import { GraficoComportamento } from "@/components/grafico-comportamento";
 import { GraficoProgresso } from "@/components/grafico-progresso";
 import { MarcadorObjetivo } from "@/components/marcador-objetivo";
 import { Mensagens } from "@/components/mensagens";
 import { COMO_FOI, aindaVaiAcontecer, formatarData, formatarDataHora, linkSeguro, percentual, rotuloAjuda, rotuloComoFoi } from "@/lib/aba";
 import { exigirPapel } from "@/lib/auth";
-import { coresPorPrograma } from "@/lib/cores";
+import { carregarComportamentosFamilia } from "@/lib/comportamentos";
+import { CORES_OBJETIVO, coresPorPrograma } from "@/lib/cores";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 
 export default async function FichaFamilia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const perfil = await exigirPapel("familia");
   const { crianca, programas, sessoes, tarefas, mensagens } = await carregarFicha(id);
+  const { comportamentos, serie: serieComportamentos } = await carregarComportamentosFamilia(id);
 
   const primeiroNome = crianca.nome.split(" ")[0];
   const ativos = programas.filter((p) => p.ativo);
@@ -153,6 +156,35 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
           ))}
         </ul>
       </section>
+
+      {comportamentos.length > 0 && (
+        <section className="cartao">
+          <h2 className="font-semibold text-tinta">Comportamentos acompanhados</h2>
+          <p className="mt-1 text-sm text-stone-500">
+            A equipe registra esses comportamentos durante as sessões para ver a tendência ao longo do tempo. Um dia
+            mais difícil não muda o quadro geral.
+          </p>
+          <ul className="mt-4 space-y-6">
+            {comportamentos.map((c, i) => (
+              <li key={c.id}>
+                <p className="flex items-center gap-2 font-medium text-tinta">
+                  <MarcadorObjetivo cor={CORES_OBJETIVO[i % CORES_OBJETIVO.length]} />
+                  {c.nome}
+                </p>
+                {c.descricao && <p className="text-sm text-stone-600">{c.descricao}</p>}
+                <div className="mt-2">
+                  <GraficoComportamento
+                    titulo={c.nome}
+                    tipo={c.tipo}
+                    pontos={serieComportamentos.get(c.id) ?? []}
+                    cor={CORES_OBJETIVO[i % CORES_OBJETIVO.length]}
+                  />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="cartao">
         <h2 className="font-semibold text-tinta">Sessões</h2>

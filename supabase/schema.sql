@@ -206,6 +206,33 @@ alter table public.tarefas
 alter table public.criancas add column if not exists proxima_sessao timestamptz;
 alter table public.criancas add column if not exists arquivada boolean not null default false;
 
+-- Registro de comportamento: o terapeuta define o que medir em cada criança
+-- (frequência = quantas vezes; duração = quanto tempo) e anota cada episódio.
+-- A família só vê o resumo por dia dos comportamentos que o terapeuta liberar;
+-- as anotações ABC (antecedente/consequência) nunca saem do terapeuta.
+create table if not exists public.comportamentos (
+  id uuid primary key default gen_random_uuid(),
+  crianca_id uuid not null references public.criancas (id) on delete cascade,
+  nome text not null check (char_length(nome) between 1 and 120),
+  tipo text not null check (tipo in ('frequencia', 'duracao')),
+  descricao text not null default '' check (char_length(descricao) <= 500),
+  visivel_familia boolean not null default false,
+  ativo boolean not null default true,
+  criado_em timestamptz not null default now()
+);
+create table if not exists public.ocorrencias (
+  id uuid primary key default gen_random_uuid(),
+  comportamento_id uuid not null references public.comportamentos (id) on delete cascade,
+  data date not null,
+  segundos integer check (segundos is null or segundos between 1 and 86400),
+  antecedente text not null default '' check (char_length(antecedente) <= 500),
+  consequencia text not null default '' check (char_length(consequencia) <= 500),
+  observacao text not null default '' check (char_length(observacao) <= 500),
+  criado_em timestamptz not null default now()
+);
+create index if not exists ocorrencias_comportamento_data on public.ocorrencias (comportamento_id, data);
+create index if not exists comportamentos_crianca on public.comportamentos (crianca_id);
+
 -- ---------------------------------------------------------------- RLS
 
 alter table public.profiles enable row level security;
@@ -217,6 +244,8 @@ alter table public.sessoes enable row level security;
 alter table public.registros enable row level security;
 alter table public.tarefas enable row level security;
 alter table public.mensagens enable row level security;
+alter table public.comportamentos enable row level security;
+alter table public.ocorrencias enable row level security;
 
 -- profiles: cada um vê o próprio; quem divide uma criança vê o nome do outro
 -- (pra mostrar o autor das mensagens). Papel não muda pelo app.
@@ -305,6 +334,29 @@ drop policy if exists tarefas_write on public.tarefas;
 create policy tarefas_write on public.tarefas for all
   using (public.e_terapeuta_da(crianca_id)) with check (public.e_terapeuta_da(crianca_id));
 
+-- comportamentos: o terapeuta gerencia; a família só enxerga os liberados e ativos.
+-- ocorrencias: só o terapeuta (a família usa comportamentos_familia(), que devolve
+-- apenas totais por dia, sem as anotações).
+drop policy if exists comportamentos_select on public.comportamentos;
+create policy comportamentos_select on public.comportamentos for select using (
+  public.e_terapeuta_da(crianca_id)
+  or (public.tem_acesso(crianca_id) and visivel_familia and ativo)
+);
+drop policy if exists comportamentos_write on public.comportamentos;
+create policy comportamentos_write on public.comportamentos for all
+  using (public.e_terapeuta_da(crianca_id)) with check (public.e_terapeuta_da(crianca_id));
+
+drop policy if exists ocorrencias_write on public.ocorrencias;
+create policy ocorrencias_write on public.ocorrencias for all
+  using (exists (
+    select 1 from public.comportamentos b
+    where b.id = comportamento_id and public.e_terapeuta_da(b.crianca_id)
+  ))
+  with check (exists (
+    select 1 from public.comportamentos b
+    where b.id = comportamento_id and public.e_terapeuta_da(b.crianca_id)
+  ));
+
 -- mensagens: os dois lados leem e escrevem, sempre em nome próprio.
 drop policy if exists mensagens_select on public.mensagens;
 create policy mensagens_select on public.mensagens for select using (public.tem_acesso(crianca_id));
@@ -389,6 +441,25 @@ begin
 end;
 $$;
 
+-- Resumo diário (últimos 90 dias) dos comportamentos liberados para a família:
+-- frequência = nº de episódios; duração = soma dos segundos. Sem anotações.
+create or replace function public.comportamentos_familia(crianca uuid)
+returns table (comportamento_id uuid, data date, total integer)
+language sql stable security definer set search_path = public as $$
+  select o.comportamento_id,
+         o.data,
+         (case when b.tipo = 'frequencia' then count(*) else coalesce(sum(o.segundos), 0) end)::integer
+  from public.ocorrencias o
+  join public.comportamentos b on b.id = o.comportamento_id
+  where b.crianca_id = crianca
+    and b.visivel_familia
+    and b.ativo
+    and public.tem_acesso(crianca)
+    and o.data >= ((now() at time zone 'America/Sao_Paulo')::date - 90)
+  group by o.comportamento_id, o.data, b.tipo
+  order by o.data;
+$$;
+
 -- A versão antiga (2 parâmetros) fica ambígua ao lado da nova.
 drop function if exists public.marcar_tarefa(uuid, boolean);
 
@@ -398,3 +469,5 @@ revoke all on function public.marcar_tarefa(uuid, boolean, integer, text, text) 
 grant execute on function public.ver_convite(uuid) to anon, authenticated;
 grant execute on function public.aceitar_convite(uuid) to authenticated;
 grant execute on function public.marcar_tarefa(uuid, boolean, integer, text, text) to authenticated;
+revoke all on function public.comportamentos_familia(uuid) from public;
+grant execute on function public.comportamentos_familia(uuid) to authenticated;

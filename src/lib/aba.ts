@@ -1,4 +1,4 @@
-import type { ComoFoi, NivelAjuda } from "@/lib/tipos";
+import type { ComoFoi, NivelAjuda, TipoComportamento } from "@/lib/tipos";
 
 // Ordem do menos para o mais intrusivo — é como o terapeuta pensa a
 // retirada de ajuda. O rótulo da família evita o jargão ("dica gestual",
@@ -70,4 +70,34 @@ export function linkSeguro(url: string | null): string | null {
 /** Verdadeiro se o instante ainda não passou (para esconder sessões já realizadas). */
 export function aindaVaiAcontecer(iso: string | null): iso is string {
   return !!iso && new Date(iso).getTime() > Date.now();
+}
+
+/** Hoje em "AAAA-MM-DD", no fuso de Brasília. */
+export function hojeNoBrasil(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+
+/** "45 s", "2 min 30 s", "1 h 05 min". */
+export function formatarDuracao(segundos: number): string {
+  const s = Math.max(0, Math.round(segundos));
+  if (s < 60) return `${s} s`;
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const resto = s % 60;
+  if (h > 0) return `${h} h ${String(m).padStart(2, "0")} min`;
+  return resto > 0 ? `${m} min ${resto} s` : `${m} min`;
+}
+
+/** Texto do total de um dia conforme o tipo de medida. */
+export function rotuloTotal(tipo: TipoComportamento, total: number): string {
+  return tipo === "duracao" ? formatarDuracao(total) : `${total} ${total === 1 ? "vez" : "vezes"}`;
+}
+
+/** Hora "HH:mm" de um instante, em Brasília. */
+export function formatarHora(iso: string): string {
+  return new Date(iso).toLocaleTimeString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 }
