@@ -1,10 +1,13 @@
 import Link from "next/link";
 import {
   alternarPrograma,
+  arquivarCrianca,
   criarPrograma,
   criarTarefa,
+  definirProximaSessao,
   editarCrianca,
   editarPrograma,
+  excluirCrianca,
   excluirSessao,
   excluirTarefa,
   gerarConvite,
@@ -13,16 +16,27 @@ import {
   revogarConvites,
 } from "@/app/actions/crianca";
 import { ActionForm } from "@/components/action-form";
+import { BotaoAcao } from "@/components/botao-acao";
 import { Copiar } from "@/components/copiar";
 import { GraficoProgresso } from "@/components/grafico-progresso";
 import { MarcadorObjetivo } from "@/components/marcador-objetivo";
 import { Mensagens } from "@/components/mensagens";
-import { NIVEIS_AJUDA, formatarData, percentual, rotuloAjuda } from "@/lib/aba";
+import {
+  NIVEIS_AJUDA,
+  formatarData,
+  formatarDataHora,
+  linkSeguro,
+  paraCampoDataHora,
+  percentual,
+  rotuloAjuda,
+  rotuloComoFoi,
+} from "@/lib/aba";
 import { exigirPapel } from "@/lib/auth";
 import { coresPorPrograma } from "@/lib/cores";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
+import { linkAvisoWhatsApp } from "@/lib/whatsapp";
 
 function hojeNoBrasil(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -52,6 +66,7 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
     familia: { nome: string } | null;
   }[]).map((f) => ({ id: f.familia_id, nome: f.familia?.nome || "Família" }));
 
+  const primeiroNome = crianca.nome.split(" ")[0];
   const ativos = programas.filter((p) => p.ativo);
   const cores = coresPorPrograma(programas);
   const tituloDe = new Map(programas.map((p) => [p.id, p.titulo]));
@@ -66,6 +81,17 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
         {crianca.data_nascimento && (
           <p className="text-sm text-stone-500">Nascimento: {formatarData(crianca.data_nascimento)}</p>
         )}
+        {crianca.arquivada && (
+          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-lg bg-stone-100 px-3 py-2 text-sm text-stone-700">
+            <span>Esta criança está arquivada e não aparece na lista principal.</span>
+            <BotaoAcao
+              action={arquivarCrianca}
+              campos={{ crianca_id: id, arquivada: "false" }}
+              rotulo="Reativar"
+              className="text-sm font-medium text-marca-700 hover:underline"
+            />
+          </div>
+        )}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
           <Link
             href={`/terapeuta/criancas/${id}/relatorio`}
@@ -73,6 +99,26 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
           >
             Relatório para imprimir
           </Link>
+          <a
+            href={`/terapeuta/criancas/${id}/exportar?tipo=sessoes`}
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Baixar sessões (CSV)
+          </a>
+          <a
+            href={`/terapeuta/criancas/${id}/exportar?tipo=tarefas`}
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Baixar tarefas (CSV)
+          </a>
+          <a
+            href={linkAvisoWhatsApp(primeiroNome, base)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Avisar a família no WhatsApp
+          </a>
         </div>
         <details className="mt-2">
           <summary className="cursor-pointer text-sm font-medium text-marca-700 hover:underline">
@@ -100,6 +146,30 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
       </div>
 
       <section className="cartao">
+        <h2 className="font-semibold text-tinta">Próxima sessão</h2>
+        <p className="mt-1 text-sm text-stone-600">
+          {crianca.proxima_sessao
+            ? `Marcada para ${formatarDataHora(crianca.proxima_sessao)} (horário de Brasília). A família vê no topo da ficha.`
+            : "Nenhuma marcada. Quando você definir, a família vê no topo da ficha."}
+        </p>
+        <div className="mt-3 max-w-xs">
+          <ActionForm action={definirProximaSessao} rotulo="Salvar" rotuloEnviando="Salvando...">
+            <input type="hidden" name="crianca_id" value={id} />
+            <label className="rotulo">
+              Data e hora
+              <input
+                name="quando"
+                type="datetime-local"
+                defaultValue={paraCampoDataHora(crianca.proxima_sessao)}
+                className="campo"
+              />
+            </label>
+            <p className="text-xs text-stone-500">Deixe em branco e salve para remover.</p>
+          </ActionForm>
+        </div>
+      </section>
+
+      <section className="cartao">
         <h2 className="font-semibold text-tinta">Família</h2>
         {familiasConectadas.length === 0 ? (
           <p className="mt-1 text-sm text-stone-600">Nenhuma família conectada ainda.</p>
@@ -108,13 +178,12 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
             {familiasConectadas.map((f) => (
               <li key={f.id} className="flex items-center justify-between gap-2 py-2 text-sm">
                 <span className="text-stone-700">{f.nome}</span>
-                <form action={removerFamilia}>
-                  <input type="hidden" name="crianca_id" value={id} />
-                  <input type="hidden" name="familia_id" value={f.id} />
-                  <button type="submit" className="text-xs text-rose-600 hover:underline">
-                    Remover acesso
-                  </button>
-                </form>
+                <BotaoAcao
+                  action={removerFamilia}
+                  campos={{ crianca_id: id, familia_id: f.id }}
+                  rotulo="Remover acesso"
+                  confirmar={`Remover o acesso de ${f.nome} a esta criança? A conta continua existindo; um novo convite devolve o acesso.`}
+                />
               </li>
             ))}
           </ul>
@@ -125,12 +194,12 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
               Link de convite (vale até {formatarData(convite.expira_em)}, uso único):
             </p>
             <Copiar texto={`${base}/convite/${convite.token}`} />
-            <form action={revogarConvites}>
-              <input type="hidden" name="crianca_id" value={id} />
-              <button type="submit" className="text-xs text-rose-600 hover:underline">
-                Revogar este link
-              </button>
-            </form>
+            <BotaoAcao
+              action={revogarConvites}
+              campos={{ crianca_id: id }}
+              rotulo="Revogar este link"
+              confirmar="Revogar este link? Quem ainda não abriu não vai conseguir usar."
+            />
           </div>
         ) : (
           <div className="mt-3">
@@ -208,15 +277,29 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
                       {p.titulo}
                     </p>
                     {p.descricao_familia && <p className="text-sm text-stone-500">{p.descricao_familia}</p>}
+                    {(p.orientacao_casa || p.video_url) && (
+                      <p className="text-xs text-stone-500">
+                        Em casa: {p.orientacao_casa ? "orientação cadastrada" : ""}
+                        {p.orientacao_casa && p.video_url ? " · " : ""}
+                        {linkSeguro(p.video_url) && (
+                          <a
+                            href={linkSeguro(p.video_url)!}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-medium text-marca-700 hover:underline"
+                          >
+                            vídeo
+                          </a>
+                        )}
+                      </p>
+                    )}
                   </div>
-                  <form action={alternarPrograma}>
-                    <input type="hidden" name="programa_id" value={p.id} />
-                    <input type="hidden" name="crianca_id" value={id} />
-                    <input type="hidden" name="ativo" value={String(!p.ativo)} />
-                    <button type="submit" className="text-xs font-medium text-marca-700 hover:underline">
-                      {p.ativo ? "Pausar" : "Reativar"}
-                    </button>
-                  </form>
+                  <BotaoAcao
+                    action={alternarPrograma}
+                    campos={{ programa_id: p.id, crianca_id: id, ativo: String(!p.ativo) }}
+                    rotulo={p.ativo ? "Pausar" : "Reativar"}
+                    className="text-xs font-medium text-marca-700 hover:underline"
+                  />
                 </div>
                 <details className="mt-1">
                   <summary className="cursor-pointer text-xs font-medium text-marca-700 hover:underline">
@@ -237,6 +320,28 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
                           rows={2}
                           maxLength={1000}
                           defaultValue={p.descricao_familia}
+                          className="campo"
+                        />
+                      </label>
+                      <label className="rotulo">
+                        Como treinar em casa (a família vê)
+                        <textarea
+                          name="orientacao_casa"
+                          rows={3}
+                          maxLength={2000}
+                          defaultValue={p.orientacao_casa}
+                          placeholder="Passo a passo simples para o dia a dia."
+                          className="campo"
+                        />
+                      </label>
+                      <label className="rotulo">
+                        Link de vídeo (opcional)
+                        <input
+                          name="video_url"
+                          type="url"
+                          maxLength={500}
+                          defaultValue={p.video_url ?? ""}
+                          placeholder="https://..."
                           className="campo"
                         />
                       </label>
@@ -268,6 +373,20 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
                     className="campo"
                   />
                 </label>
+                <label className="rotulo">
+                  Como treinar em casa (opcional)
+                  <textarea
+                    name="orientacao_casa"
+                    rows={3}
+                    maxLength={2000}
+                    placeholder="Passo a passo simples para a família repetir no dia a dia."
+                    className="campo"
+                  />
+                </label>
+                <label className="rotulo">
+                  Link de vídeo (opcional)
+                  <input name="video_url" type="url" maxLength={500} placeholder="https://..." className="campo" />
+                </label>
               </ActionForm>
             </div>
           </div>
@@ -282,13 +401,12 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
             <li key={s.id} className="py-3">
               <div className="flex items-center justify-between">
                 <p className="font-medium text-tinta">{formatarData(s.data)}</p>
-                <form action={excluirSessao}>
-                  <input type="hidden" name="sessao_id" value={s.id} />
-                  <input type="hidden" name="crianca_id" value={id} />
-                  <button type="submit" className="text-xs text-rose-600 hover:underline">
-                    Excluir
-                  </button>
-                </form>
+                <BotaoAcao
+                  action={excluirSessao}
+                  campos={{ sessao_id: s.id, crianca_id: id }}
+                  rotulo="Excluir"
+                  confirmar={`Excluir a sessão de ${formatarData(s.data)}? Isso também remove os registros dela e não dá para desfazer.`}
+                />
               </div>
               <ul className="mt-1 text-sm text-stone-600">
                 {s.registros.map((r) => (
@@ -318,15 +436,19 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
                   </p>
                   <p className="text-xs text-stone-500">
                     {t.concluida_em ? `Feita em ${formatarData(t.concluida_em)}` : "Pendente"}
+                    {t.vezes ? ` · treinou ${t.vezes} ${t.vezes === 1 ? "vez" : "vezes"}` : ""}
+                    {rotuloComoFoi(t.como_foi) ? ` · ${rotuloComoFoi(t.como_foi)!.toLowerCase()}` : ""}
                   </p>
+                  {t.obs_familia && (
+                    <p className="mt-0.5 text-xs italic text-stone-600">Recado da família: “{t.obs_familia}”</p>
+                  )}
                 </div>
-                <form action={excluirTarefa}>
-                  <input type="hidden" name="tarefa_id" value={t.id} />
-                  <input type="hidden" name="crianca_id" value={id} />
-                  <button type="submit" className="text-xs text-rose-600 hover:underline">
-                    Remover
-                  </button>
-                </form>
+                <BotaoAcao
+                  action={excluirTarefa}
+                  campos={{ tarefa_id: t.id, crianca_id: id }}
+                  rotulo="Remover"
+                  confirmar={`Remover a tarefa "${t.titulo}"?`}
+                />
               </li>
             ))}
           </ul>
@@ -347,6 +469,42 @@ export default async function FichaTerapeuta({ params }: { params: Promise<{ id:
 
         <Mensagens mensagens={mensagens} criancaId={id} meuId={perfil.id} />
       </div>
+
+      <section className="cartao border-stone-300">
+        <h2 className="font-semibold text-tinta">Arquivar ou excluir</h2>
+        {!crianca.arquivada && (
+          <div className="mt-2 space-y-1">
+            <p className="text-sm text-stone-600">
+              Arquivar tira {primeiroNome} da lista principal, mas guarda todo o histórico. Dá para reativar quando quiser.
+            </p>
+            <BotaoAcao
+              action={arquivarCrianca}
+              campos={{ crianca_id: id, arquivada: "true" }}
+              rotulo="Arquivar criança"
+              className="botao-secundario"
+              confirmar={`Arquivar ${crianca.nome}? O histórico fica guardado e você pode reativar depois.`}
+            />
+          </div>
+        )}
+        <details className="mt-4">
+          <summary className="cursor-pointer text-sm font-medium text-rose-700 hover:underline">
+            Excluir definitivamente
+          </summary>
+          <div className="mt-3 max-w-md space-y-3">
+            <p className="text-sm text-stone-700">
+              Apaga {crianca.nome} e tudo que está ligado: objetivos, sessões, registros, tarefas, mensagens e acesso das
+              famílias. <strong>Não dá para desfazer.</strong> Se só quer tirar da lista, prefira arquivar.
+            </p>
+            <ActionForm action={excluirCrianca} rotulo="Excluir para sempre" rotuloEnviando="Excluindo...">
+              <input type="hidden" name="crianca_id" value={id} />
+              <label className="rotulo">
+                Para confirmar, digite o nome completo: <span className="font-semibold">{crianca.nome}</span>
+                <input name="confirmacao" required autoComplete="off" className="campo" />
+              </label>
+            </ActionForm>
+          </div>
+        </details>
+      </section>
     </div>
   );
 }

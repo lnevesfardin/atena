@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { criarCrianca } from "@/app/actions/crianca";
 import { ActionForm } from "@/components/action-form";
+import { aindaVaiAcontecer, formatarDataHora } from "@/lib/aba";
 import { createClient } from "@/lib/supabase/server";
 import type { Crianca } from "@/lib/tipos";
 
@@ -8,9 +9,11 @@ export default async function PainelTerapeuta() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("criancas")
-    .select("id, nome, data_nascimento")
+    .select("id, nome, data_nascimento, proxima_sessao, arquivada")
     .order("nome");
-  const criancas = (data ?? []) as Crianca[];
+  const todas = (data ?? []) as Crianca[];
+  const criancas = todas.filter((c) => !c.arquivada);
+  const arquivadas = todas.filter((c) => c.arquivada);
 
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_320px]">
@@ -26,11 +29,31 @@ export default async function PainelTerapeuta() {
               <li key={c.id}>
                 <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block hover:border-marca-500">
                   <p className="font-semibold text-tinta">{c.nome}</p>
+                  {aindaVaiAcontecer(c.proxima_sessao) && (
+                    <p className="mt-0.5 text-xs text-stone-500">Próxima: {formatarDataHora(c.proxima_sessao)}</p>
+                  )}
                   <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
                 </Link>
               </li>
             ))}
           </ul>
+        )}
+        {arquivadas.length > 0 && (
+          <details className="mt-6">
+            <summary className="cursor-pointer text-sm font-medium text-stone-600 hover:underline">
+              Arquivadas ({arquivadas.length})
+            </summary>
+            <ul className="mt-3 grid gap-3 sm:grid-cols-2">
+              {arquivadas.map((c) => (
+                <li key={c.id}>
+                  <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block opacity-70 hover:border-marca-500">
+                    <p className="font-semibold text-tinta">{c.nome}</p>
+                    <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </details>
         )}
       </section>
 

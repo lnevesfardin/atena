@@ -2,12 +2,20 @@ export type Papel = "terapeuta" | "familia";
 
 export type Perfil = { id: string; nome: string; papel: Papel };
 
-export type Crianca = { id: string; nome: string; data_nascimento: string | null };
+export type Crianca = {
+  id: string;
+  nome: string;
+  data_nascimento: string | null;
+  proxima_sessao: string | null;
+  arquivada: boolean;
+};
 
 export type Programa = {
   id: string;
   titulo: string;
   descricao_familia: string;
+  orientacao_casa: string;
+  video_url: string | null;
   ativo: boolean;
 };
 
@@ -33,12 +41,17 @@ export type Sessao = {
   registros: Registro[];
 };
 
+export type ComoFoi = "facil" | "com_ajuda" | "dificil";
+
 export type Tarefa = {
   id: string;
   titulo: string;
   instrucoes: string;
   criado_em: string;
   concluida_em: string | null;
+  vezes: number | null;
+  como_foi: ComoFoi | null;
+  obs_familia: string;
 };
 
 export type Mensagem = {
@@ -49,4 +62,5 @@ export type Mensagem = {
   autor: { nome: string; papel: Papel } | null;
 };
 
-export type ActionState = { erro?: string; ok?: string } | undefined;
+// "link" é um atalho que a ação oferece depois de salvar (ex.: avisar no WhatsApp).
+export type ActionState = { erro?: string; ok?: string; link?: { href: string; rotulo: string } } | undefined;

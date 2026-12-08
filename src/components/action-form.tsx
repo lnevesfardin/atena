@@ -48,6 +48,11 @@ export function ActionForm({
           {estado.ok}
         </p>
       )}
+      {estado?.ok && estado.link && (
+        <a href={estado.link.href} target="_blank" rel="noopener noreferrer" className="botao-secundario w-full">
+          {estado.link.rotulo}
+        </a>
+      )}
       <Enviar rotulo={rotulo} rotuloEnviando={rotuloEnviando} />
     </form>
   );

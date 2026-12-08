@@ -184,6 +184,28 @@ returns boolean language sql stable security definer set search_path = public as
   select public.e_terapeuta_da(c) or public.e_familia_da(c);
 $$;
 
+-- ---------------------------------------------------------------- evoluções (colunas novas)
+-- Cada uma com "if not exists": rodar o arquivo de novo num banco já criado
+-- só acrescenta o que falta.
+
+-- Orientação para a família treinar em casa, por objetivo (texto + vídeo opcional).
+alter table public.programas
+  add column if not exists orientacao_casa text not null default '' check (char_length(orientacao_casa) <= 2000);
+alter table public.programas
+  add column if not exists video_url text check (video_url is null or (char_length(video_url) <= 500 and video_url ~* '^https?://'));
+
+-- O que a família conta ao marcar a tarefa como feita.
+alter table public.tarefas
+  add column if not exists vezes integer check (vezes is null or vezes between 1 and 200);
+alter table public.tarefas
+  add column if not exists como_foi text check (como_foi is null or como_foi in ('facil', 'com_ajuda', 'dificil'));
+alter table public.tarefas
+  add column if not exists obs_familia text not null default '' check (char_length(obs_familia) <= 1000);
+
+-- Próxima sessão (definida pelo terapeuta) e arquivamento (reversível) da criança.
+alter table public.criancas add column if not exists proxima_sessao timestamptz;
+alter table public.criancas add column if not exists arquivada boolean not null default false;
+
 -- ---------------------------------------------------------------- RLS
 
 alter table public.profiles enable row level security;
@@ -332,8 +354,16 @@ begin
 end;
 $$;
 
--- A família só marca/desmarca "feita"; título e instruções ficam intocados.
-create or replace function public.marcar_tarefa(tarefa uuid, feita boolean)
+-- A família só marca/desmarca "feita" e conta como foi; título e instruções
+-- ficam intocados. Desmarcar limpa o que foi contado. Chamadas antigas, só com
+-- (tarefa, feita), continuam valendo — os outros parâmetros são opcionais.
+create or replace function public.marcar_tarefa(
+  tarefa uuid,
+  feita boolean,
+  vezes integer default null,
+  como_foi text default null,
+  obs text default null
+)
 returns void
 language plpgsql security definer set search_path = public as $$
 declare
@@ -343,16 +373,28 @@ begin
   if c is null or not public.tem_acesso(c) then
     raise exception 'tarefa não encontrada';
   end if;
+  if como_foi is not null and como_foi not in ('facil', 'com_ajuda', 'dificil') then
+    raise exception 'valor inválido';
+  end if;
+  if vezes is not null and vezes not between 1 and 200 then
+    raise exception 'valor inválido';
+  end if;
   update public.tarefas
      set concluida_em = case when feita then now() else null end,
-         concluida_por = case when feita then auth.uid() else null end
+         concluida_por = case when feita then auth.uid() else null end,
+         vezes = case when feita then marcar_tarefa.vezes else null end,
+         como_foi = case when feita then marcar_tarefa.como_foi else null end,
+         obs_familia = case when feita then left(coalesce(obs, ''), 1000) else '' end
    where id = tarefa;
 end;
 $$;
 
+-- A versão antiga (2 parâmetros) fica ambígua ao lado da nova.
+drop function if exists public.marcar_tarefa(uuid, boolean);
+
 revoke all on function public.ver_convite(uuid) from public;
 revoke all on function public.aceitar_convite(uuid) from public;
-revoke all on function public.marcar_tarefa(uuid, boolean) from public;
+revoke all on function public.marcar_tarefa(uuid, boolean, integer, text, text) from public;
 grant execute on function public.ver_convite(uuid) to anon, authenticated;
 grant execute on function public.aceitar_convite(uuid) to authenticated;
-grant execute on function public.marcar_tarefa(uuid, boolean) to authenticated;
+grant execute on function public.marcar_tarefa(uuid, boolean, integer, text, text) to authenticated;

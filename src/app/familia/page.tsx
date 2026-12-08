@@ -5,7 +5,7 @@ import type { Crianca } from "@/lib/tipos";
 
 export default async function PainelFamilia() {
   const supabase = await createClient();
-  const { data } = await supabase.from("criancas").select("id, nome, data_nascimento").order("nome");
+  const { data } = await supabase.from("criancas").select("id, nome, data_nascimento, proxima_sessao, arquivada").order("nome");
   const criancas = (data ?? []) as Crianca[];
 
   // O caso comum é uma criança só: vai direto para ela.

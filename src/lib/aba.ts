@@ -1,4 +1,4 @@
-import type { NivelAjuda } from "@/lib/tipos";
+import type { ComoFoi, NivelAjuda } from "@/lib/tipos";
 
 // Ordem do menos para o mais intrusivo — é como o terapeuta pensa a
 // retirada de ajuda. O rótulo da família evita o jargão ("dica gestual",
@@ -24,4 +24,50 @@ export function formatarData(iso: string): string {
   // Datas "YYYY-MM-DD" viriam como UTC e voltariam um dia no fuso do Brasil.
   const data = /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(`${iso}T12:00:00`) : new Date(iso);
   return data.toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+export const COMO_FOI: { valor: ComoFoi; rotulo: string }[] = [
+  { valor: "facil", rotulo: "Foi fácil" },
+  { valor: "com_ajuda", rotulo: "Foi com ajuda" },
+  { valor: "dificil", rotulo: "Foi difícil" },
+];
+
+export function rotuloComoFoi(valor: ComoFoi | null): string | null {
+  return COMO_FOI.find((c) => c.valor === valor)?.rotulo ?? null;
+}
+
+/** "sex., 12 de dez., 15:00" — sempre no horário de Brasília. */
+export function formatarDataHora(iso: string): string {
+  return new Date(iso).toLocaleString("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+/** Valor para <input type="datetime-local"> em horário de Brasília. */
+export function paraCampoDataHora(iso: string | null): string {
+  if (!iso) return "";
+  const partes = new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date(iso));
+  return partes.replace(" ", "T");
+}
+
+/** Só aceita link http(s): nunca javascript: ou data: vindo do banco. */
+export function linkSeguro(url: string | null): string | null {
+  return url && /^https?:\/\//i.test(url) ? url : null;
+}
+
+/** Verdadeiro se o instante ainda não passou (para esconder sessões já realizadas). */
+export function aindaVaiAcontecer(iso: string | null): iso is string {
+  return !!iso && new Date(iso).getTime() > Date.now();
 }

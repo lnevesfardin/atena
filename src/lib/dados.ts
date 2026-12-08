@@ -20,7 +20,7 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
 
   const { data: crianca } = await supabase
     .from("criancas")
-    .select("id, nome, data_nascimento")
+    .select("id, nome, data_nascimento, proxima_sessao, arquivada")
     .eq("id", id)
     .maybeSingle<Crianca>();
   if (!crianca) notFound();
@@ -28,7 +28,7 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
   const [programas, sessoes, tarefas, mensagens] = await Promise.all([
     supabase
       .from("programas")
-      .select("id, titulo, descricao_familia, ativo")
+      .select("id, titulo, descricao_familia, orientacao_casa, video_url, ativo")
       .eq("crianca_id", id)
       .order("criado_em"),
     supabase
@@ -40,7 +40,7 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
       .limit(60),
     supabase
       .from("tarefas")
-      .select("id, titulo, instrucoes, criado_em, concluida_em")
+      .select("id, titulo, instrucoes, criado_em, concluida_em, vezes, como_foi, obs_familia")
       .eq("crianca_id", id)
       .order("criado_em", { ascending: false }),
     supabase
