@@ -3,7 +3,9 @@
 Portal para famílias acompanharem a terapia ABA da criança. A clínica registra; a família vê.
 
 - **Terapeuta:** cadastra a criança, gera o link de convite para a família, cria objetivos de ensino, registra cada sessão (acertos, tentativas, nível de ajuda e um resumo para a família), envia tarefas para casa e conversa com a família.
-- **Família:** entra pelo convite e vê o progresso de cada objetivo em gráfico, o resumo das sessões em linguagem simples, marca as tarefas feitas e conversa com a equipe.
+- **Família:** entra pelo convite e vê o progresso de cada objetivo em gráfico, o resumo das sessões em linguagem simples, marca as tarefas feitas, lê os materiais de orientação e conversa com a equipe.
+- **Biblioteca para famílias** (`/terapeuta/materiais`): textos, vídeos e PDFs de orientação para todas as famílias ou só para uma; os gerais podem ir também para o perfil público.
+- **Perfil público** (`/p/<endereço>`): página aberta do terapeuta com formação, abordagem, botão de WhatsApp e material informativo. Nunca mostra dados de crianças.
 
 Stack: Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind 4, Supabase (Auth + Postgres com RLS), Zod.
 

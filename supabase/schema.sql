@@ -471,3 +471,131 @@ grant execute on function public.aceitar_convite(uuid) to authenticated;
 grant execute on function public.marcar_tarefa(uuid, boolean, integer, text, text) to authenticated;
 revoke all on function public.comportamentos_familia(uuid) from public;
 grant execute on function public.comportamentos_familia(uuid) to authenticated;
+
+-- ================================================================ v2: perfil público e biblioteca
+-- Pode rodar o arquivo inteiro de novo; tudo abaixo também é idempotente.
+
+-- ---------------------------------------------------------------- perfil público do terapeuta
+alter table public.profiles add column if not exists slug text;
+alter table public.profiles add column if not exists registro text not null default '';
+alter table public.profiles add column if not exists cidade text not null default '';
+alter table public.profiles add column if not exists abordagem text not null default '';
+alter table public.profiles add column if not exists bio text not null default '';
+alter table public.profiles add column if not exists formacao text not null default '';
+alter table public.profiles add column if not exists whatsapp text not null default '';
+alter table public.profiles add column if not exists publico boolean not null default false;
+
+create unique index if not exists profiles_slug_idx on public.profiles (slug);
+
+alter table public.profiles drop constraint if exists profiles_campos_publicos_check;
+alter table public.profiles add constraint profiles_campos_publicos_check check (
+  (slug is null or slug ~ '^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$')
+  and char_length(registro) <= 40
+  and char_length(cidade) <= 120
+  and char_length(abordagem) <= 300
+  and char_length(bio) <= 3000
+  and char_length(formacao) <= 3000
+  and whatsapp ~ '^([0-9]{12,13})?$'
+);
+
+-- Sem policy de update em profiles (o papel nunca muda): o terapeuta edita
+-- só os campos públicos, por esta função.
+create or replace function public.salvar_perfil(
+  p_nome text, p_slug text, p_registro text, p_cidade text, p_abordagem text,
+  p_bio text, p_formacao text, p_whatsapp text, p_publico boolean
+)
+returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.e_terapeuta() then
+    raise exception 'apenas terapeutas têm perfil público';
+  end if;
+  update public.profiles
+     set nome = left(coalesce(p_nome, ''), 120),
+         slug = nullif(p_slug, ''),
+         registro = coalesce(p_registro, ''),
+         cidade = coalesce(p_cidade, ''),
+         abordagem = coalesce(p_abordagem, ''),
+         bio = coalesce(p_bio, ''),
+         formacao = coalesce(p_formacao, ''),
+         whatsapp = coalesce(p_whatsapp, ''),
+         publico = coalesce(p_publico, false) and nullif(p_slug, '') is not null
+   where id = auth.uid();
+end;
+$$;
+
+-- O que qualquer visitante (sem login) pode ver de um perfil publicado.
+create or replace function public.perfil_publico(s text)
+returns table (nome text, registro text, cidade text, abordagem text, bio text, formacao text, whatsapp text)
+language sql stable security definer set search_path = public as $$
+  select nome, registro, cidade, abordagem, bio, formacao, whatsapp
+  from public.profiles
+  where slug = s and publico and papel = 'terapeuta';
+$$;
+
+-- ---------------------------------------------------------------- biblioteca de orientação
+-- Material do terapeuta para as famílias. crianca_id nulo = vale para todas
+-- as famílias dele. "publico" só existe para material geral e aparece no
+-- perfil público — material de uma criança nunca é público.
+create table if not exists public.materiais (
+  id uuid primary key default gen_random_uuid(),
+  terapeuta_id uuid not null references public.profiles (id) on delete cascade,
+  crianca_id uuid references public.criancas (id) on delete cascade,
+  titulo text not null check (char_length(titulo) between 1 and 160),
+  texto text not null default '' check (char_length(texto) <= 10000),
+  link text check (link is null or (link ~ '^https?://' and char_length(link) <= 500)),
+  publico boolean not null default false,
+  criado_em timestamptz not null default now(),
+  check (not (publico and crianca_id is not null))
+);
+
+create index if not exists materiais_terapeuta_idx on public.materiais (terapeuta_id, criado_em);
+create index if not exists materiais_crianca_idx on public.materiais (crianca_id);
+
+create or replace function public.e_familia_do_terapeuta(t uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select exists (
+    select 1 from public.familia_crianca fc
+    join public.criancas c on c.id = fc.crianca_id
+    where fc.familia_id = auth.uid() and c.terapeuta_id = t
+  );
+$$;
+
+alter table public.materiais enable row level security;
+
+drop policy if exists materiais_select on public.materiais;
+create policy materiais_select on public.materiais for select using (
+  terapeuta_id = auth.uid()
+  or (crianca_id is null and public.e_familia_do_terapeuta(terapeuta_id))
+  or (crianca_id is not null and public.e_familia_da(crianca_id))
+);
+drop policy if exists materiais_insert on public.materiais;
+create policy materiais_insert on public.materiais for insert with check (
+  terapeuta_id = auth.uid() and public.e_terapeuta()
+  and (crianca_id is null or public.e_terapeuta_da(crianca_id))
+);
+drop policy if exists materiais_update on public.materiais;
+create policy materiais_update on public.materiais for update
+  using (terapeuta_id = auth.uid())
+  with check (terapeuta_id = auth.uid() and (crianca_id is null or public.e_terapeuta_da(crianca_id)));
+drop policy if exists materiais_delete on public.materiais;
+create policy materiais_delete on public.materiais for delete using (terapeuta_id = auth.uid());
+
+create or replace function public.materiais_publicos(s text)
+returns table (id uuid, titulo text, texto text, link text, criado_em timestamptz)
+language sql stable security definer set search_path = public as $$
+  select m.id, m.titulo, m.texto, m.link, m.criado_em
+  from public.materiais m
+  join public.profiles p on p.id = m.terapeuta_id
+  where p.slug = s and p.publico and p.papel = 'terapeuta'
+    and m.publico and m.crianca_id is null
+  order by m.criado_em desc
+  limit 50;
+$$;
+
+revoke all on function public.salvar_perfil(text, text, text, text, text, text, text, text, boolean) from public;
+revoke all on function public.perfil_publico(text) from public;
+revoke all on function public.materiais_publicos(text) from public;
+grant execute on function public.salvar_perfil(text, text, text, text, text, text, text, text, boolean) to authenticated;
+grant execute on function public.perfil_publico(text) to anon, authenticated;
+grant execute on function public.materiais_publicos(text) to anon, authenticated;

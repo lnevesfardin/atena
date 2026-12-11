@@ -5,6 +5,7 @@ import { BotaoAcao } from "@/components/botao-acao";
 import { GraficoComportamento } from "@/components/grafico-comportamento";
 import { GraficoProgresso } from "@/components/grafico-progresso";
 import { MarcadorObjetivo } from "@/components/marcador-objetivo";
+import { ListaMateriais } from "@/components/lista-materiais";
 import { Mensagens } from "@/components/mensagens";
 import { COMO_FOI, aindaVaiAcontecer, formatarData, formatarDataHora, linkSeguro, percentual, rotuloAjuda, rotuloComoFoi } from "@/lib/aba";
 import { exigirPapel } from "@/lib/auth";
@@ -15,7 +16,7 @@ import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 export default async function FichaFamilia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const perfil = await exigirPapel("familia");
-  const { crianca, programas, sessoes, tarefas, mensagens } = await carregarFicha(id);
+  const { crianca, programas, sessoes, tarefas, mensagens, materiais } = await carregarFicha(id);
   const { comportamentos, serie: serieComportamentos } = await carregarComportamentosFamilia(id);
 
   const primeiroNome = crianca.nome.split(" ")[0];
@@ -183,6 +184,16 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {materiais.length > 0 && (
+        <section className="cartao">
+          <h2 className="font-semibold text-stone-900">Para ler em casa</h2>
+          <p className="mt-1 text-sm text-stone-500">Orientações e materiais que a equipe separou para vocês.</p>
+          <div className="mt-3">
+            <ListaMateriais itens={materiais} vazio="" />
+          </div>
         </section>
       )}
 

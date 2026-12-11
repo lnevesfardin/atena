@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Crianca, Mensagem, Programa, Sessao, Tarefa } from "@/lib/tipos";
+import type { Crianca, Material, Mensagem, Programa, Sessao, Tarefa } from "@/lib/tipos";
 
 export type FichaCrianca = {
   crianca: Crianca;
@@ -8,6 +8,7 @@ export type FichaCrianca = {
   sessoes: Sessao[];
   tarefas: Tarefa[];
   mensagens: Mensagem[];
+  materiais: Material[];
 };
 
 const UUID = /^[0-9a-f-]{36}$/i;
@@ -20,12 +21,12 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
 
   const { data: crianca } = await supabase
     .from("criancas")
-    .select("id, nome, data_nascimento, proxima_sessao, arquivada")
+    .select("id, nome, data_nascimento, proxima_sessao, arquivada, terapeuta_id")
     .eq("id", id)
     .maybeSingle<Crianca>();
   if (!crianca) notFound();
 
-  const [programas, sessoes, tarefas, mensagens] = await Promise.all([
+  const [programas, sessoes, tarefas, mensagens, materiais] = await Promise.all([
     supabase
       .from("programas")
       .select("id, titulo, descricao_familia, orientacao_casa, video_url, ativo")
@@ -49,6 +50,16 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
       .eq("crianca_id", id)
       .order("criado_em", { ascending: false })
       .limit(50),
+    // Material geral do terapeuta desta criança + o que foi feito só para ela.
+    // Sem o filtro por terapeuta, uma família com crianças em dois terapeutas
+    // veria o material geral do outro aqui.
+    supabase
+      .from("materiais")
+      .select("id, titulo, texto, link, publico, crianca_id, criado_em")
+      .eq("terapeuta_id", crianca.terapeuta_id!)
+      .or(`crianca_id.is.null,crianca_id.eq.${id}`)
+      .order("criado_em", { ascending: false })
+      .limit(100),
   ]);
 
   return {
@@ -57,6 +68,7 @@ export async function carregarFicha(id: string): Promise<FichaCrianca> {
     sessoes: (sessoes.data ?? []) as Sessao[],
     tarefas: (tarefas.data ?? []) as Tarefa[],
     mensagens: ((mensagens.data ?? []) as unknown as Mensagem[]).reverse(),
+    materiais: (materiais.data ?? []) as Material[],
   };
 }
 

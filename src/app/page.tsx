@@ -18,6 +18,10 @@ const RECURSOS = [
     texto: "Atividades sugeridas pela equipe para continuar o aprendizado no dia a dia. Marque o que já fizeram.",
   },
   {
+    titulo: "Orientação para os pais",
+    texto: "Textos, vídeos e materiais escolhidos pela equipe para apoiar a família no dia a dia.",
+  },
+  {
     titulo: "Conversa com a equipe",
     texto: "Mande dúvidas e recados para o terapeuta num só lugar, junto com o histórico da criança.",
   },

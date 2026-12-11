@@ -8,6 +8,7 @@ export type Crianca = {
   data_nascimento: string | null;
   proxima_sessao: string | null;
   arquivada: boolean;
+  terapeuta_id?: string;
 };
 
 export type Programa = {
@@ -89,3 +90,23 @@ export type Mensagem = {
 
 // "link" é um atalho que a ação oferece depois de salvar (ex.: avisar no WhatsApp).
 export type ActionState = { erro?: string; ok?: string; link?: { href: string; rotulo: string } } | undefined;
+
+export type Material = {
+  id: string;
+  titulo: string;
+  texto: string;
+  link: string | null;
+  publico: boolean;
+  crianca_id: string | null;
+  criado_em: string;
+};
+
+export type PerfilPublico = {
+  nome: string;
+  registro: string;
+  cidade: string;
+  abordagem: string;
+  bio: string;
+  formacao: string;
+  whatsapp: string;
+};
