@@ -8,3 +8,6 @@ build/
 next-env.d.ts
 .vercel
 .DS_Store
+
+# prints de teste local
+/screenshots-teste/
