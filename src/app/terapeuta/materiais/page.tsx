@@ -23,7 +23,7 @@ export default async function Materiais() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_340px]">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">Biblioteca para famílias</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-tinta">Biblioteca para famílias</h1>
         <p className="mt-1 text-sm text-stone-500">
           Textos de orientação, vídeos e PDFs que aparecem no painel das famílias, em &quot;Para ler em casa&quot;.
         </p>
@@ -59,7 +59,7 @@ export default async function Materiais() {
       </section>
 
       <aside className="cartao h-fit">
-        <h2 className="font-semibold text-stone-900">Novo material</h2>
+        <h2 className="font-semibold text-tinta">Novo material</h2>
         <div className="mt-3">
           <ActionForm action={criarMaterial} rotulo="Publicar" rotuloEnviando="Publicando..." limparAoSalvar>
             <label className="rotulo">

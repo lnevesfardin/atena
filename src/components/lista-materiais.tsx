@@ -27,7 +27,7 @@ export function ListaMateriais({
           <details className="group" open={itens.length <= 2}>
             <summary className="flex cursor-pointer list-none items-start justify-between gap-3">
               <span>
-                <span className="font-medium text-stone-900">{m.titulo}</span>
+                <span className="font-medium text-tinta">{m.titulo}</span>
                 <span className="mt-0.5 block text-xs text-stone-400">{formatarData(m.criado_em)}</span>
               </span>
               <span className="text-xs text-marca-700 group-open:hidden">Ler</span>

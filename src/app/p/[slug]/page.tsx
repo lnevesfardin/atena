@@ -59,7 +59,7 @@ export default async function PaginaPublica({ params }: { params: Promise<{ slug
               {iniciais}
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">{perfil.nome}</h1>
+              <h1 className="text-2xl font-bold tracking-tight text-tinta sm:text-3xl">{perfil.nome}</h1>
               <p className="text-sm text-stone-600">
                 {[perfil.registro, perfil.cidade].filter(Boolean).join(" · ")}
               </p>
@@ -82,14 +82,14 @@ export default async function PaginaPublica({ params }: { params: Promise<{ slug
       <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
         {perfil.bio && (
           <section className="cartao">
-            <h2 className="font-semibold text-stone-900">Sobre</h2>
+            <h2 className="font-semibold text-tinta">Sobre</h2>
             <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{perfil.bio}</p>
           </section>
         )}
 
         {formacao.length > 0 && (
           <section className="cartao">
-            <h2 className="font-semibold text-stone-900">Formação</h2>
+            <h2 className="font-semibold text-tinta">Formação</h2>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-stone-700">
               {formacao.map((f, i) => (
                 <li key={i}>{f}</li>
@@ -100,7 +100,7 @@ export default async function PaginaPublica({ params }: { params: Promise<{ slug
 
         {materiais.length > 0 && (
           <section className="cartao">
-            <h2 className="font-semibold text-stone-900">Material informativo</h2>
+            <h2 className="font-semibold text-tinta">Material informativo</h2>
             <p className="mt-1 text-sm text-stone-500">Textos e vídeos para pais e cuidadores.</p>
             <div className="mt-3">
               <ListaMateriais itens={materiais} vazio="" />

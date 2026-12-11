@@ -189,7 +189,7 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
 
       {materiais.length > 0 && (
         <section className="cartao">
-          <h2 className="font-semibold text-stone-900">Para ler em casa</h2>
+          <h2 className="font-semibold text-tinta">Para ler em casa</h2>
           <p className="mt-1 text-sm text-stone-500">Orientações e materiais que a equipe separou para vocês.</p>
           <div className="mt-3">
             <ListaMateriais itens={materiais} vazio="" />

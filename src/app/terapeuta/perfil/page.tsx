@@ -48,7 +48,7 @@ export default async function Perfil() {
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-stone-900">Perfil público</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-tinta">Perfil público</h1>
         <p className="mt-1 text-sm text-stone-500">
           Uma página para divulgar seu trabalho: formação, abordagem, botão de WhatsApp e os materiais que você marcar
           como públicos. Dados das crianças nunca aparecem aqui.
@@ -87,7 +87,7 @@ export default async function Perfil() {
                 maxLength={50}
                 pattern="[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]"
                 defaultValue={d.slug ?? sugerirSlug(d.nome)}
-                className="min-w-0 flex-1 rounded-r-lg border-0 bg-white px-2 py-2 text-stone-900 focus:outline-none"
+                className="min-w-0 flex-1 rounded-r-lg border-0 bg-white px-2 py-2 text-tinta focus:outline-none"
               />
             </span>
           </label>
