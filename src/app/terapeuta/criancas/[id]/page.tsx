@@ -107,6 +107,12 @@ export default async function FichaTerapeuta({
           >
             Relatório para imprimir
           </Link>
+          <Link
+            href={`/terapeuta/criancas/${id}/escalas`}
+            className="text-sm font-medium text-marca-700 hover:underline"
+          >
+            Escalas (ASRS-18)
+          </Link>
           <a
             href={`/terapeuta/criancas/${id}/exportar?tipo=sessoes`}
             className="text-sm font-medium text-marca-700 hover:underline"
