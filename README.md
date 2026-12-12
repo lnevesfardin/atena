@@ -6,7 +6,6 @@ Portal para famílias acompanharem a terapia ABA da criança. A clínica registr
 - **Família:** entra pelo convite e vê o progresso de cada objetivo em gráfico, o resumo das sessões em linguagem simples, marca as tarefas feitas, lê os materiais de orientação e conversa com a equipe.
 - **Biblioteca para famílias** (`/terapeuta/materiais`): textos, vídeos e PDFs de orientação para todas as famílias ou só para uma; os gerais podem ir também para o perfil público.
 - **Perfil público** (`/p/<endereço>`): página aberta do terapeuta com formação, abordagem, botão de WhatsApp e material informativo. Nunca mostra dados de crianças.
-- **Escalas — ASRS-18** (`/terapeuta/criancas/<id>/escalas`): triagem de TDAH em adultos (OMS v1.1). O terapeuta aplica na hora ou pede para a família responder pelo portal; o sistema calcula a Parte A (triagem, ≥ 4), as contagens por domínio e o escore total, com histórico. A família não vê o resultado.
 
 Stack: Next.js 16 (App Router, Server Actions), React 19, TypeScript, Tailwind 4, Supabase (Auth + Postgres com RLS), Zod.
 

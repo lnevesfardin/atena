@@ -12,28 +12,12 @@ import { exigirPapel } from "@/lib/auth";
 import { carregarComportamentosFamilia } from "@/lib/comportamentos";
 import { CORES_OBJETIVO, coresPorPrograma } from "@/lib/cores";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
-import { createClient } from "@/lib/supabase/server";
 
-export default async function FichaFamilia({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ questionario?: string }>;
-}) {
+export default async function FichaFamilia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { questionario } = await searchParams;
   const perfil = await exigirPapel("familia");
   const { crianca, programas, sessoes, tarefas, mensagens, materiais } = await carregarFicha(id);
   const { comportamentos, serie: serieComportamentos } = await carregarComportamentosFamilia(id);
-  const supabase = await createClient();
-  const { data: q } = await supabase
-    .from("escalas_aplicacoes")
-    .select("id")
-    .eq("crianca_id", id)
-    .eq("respondente", "familia")
-    .is("respostas", null);
-  const questionarios = (q ?? []) as { id: string }[];
 
   const primeiroNome = crianca.nome.split(" ")[0];
   const ativos = programas.filter((p) => p.ativo);
@@ -58,22 +42,6 @@ export default async function FichaFamilia({
           Relatório para imprimir ou levar à consulta
         </Link>
       </div>
-
-      {questionario === "enviado" && (
-        <p role="status" className="rounded-xl bg-marca-50 px-4 py-3 text-sm text-marca-700">
-          Respostas enviadas. Obrigado! O terapeuta já pode ver.
-        </p>
-      )}
-
-      {questionarios.map((qq) => (
-        <section key={qq.id} className="cartao border-amber-200 bg-amber-50">
-          <h2 className="font-semibold text-tinta">Questionário para você responder</h2>
-          <p className="mt-1 text-sm text-stone-600">O terapeuta pediu que você responda um questionário curto (uns 5 minutos).</p>
-          <Link href={`/familia/criancas/${id}/questionario/${qq.id}`} className="botao mt-3">
-            Responder agora
-          </Link>
-        </section>
-      ))}
 
       {proxima && (
         <section className="cartao border-marca-100 bg-marca-50">
