@@ -12,7 +12,8 @@ const ERRO = { erro: "Não foi possível salvar. Confira os dados e tente de nov
 const ERRO_ACAO = { erro: "Não deu certo. Atualize a página e tente de novo." };
 
 function atualizar(criancaId: string) {
-  revalidatePath(`/terapeuta/criancas/${criancaId}`);
+  // "layout": atualiza o cabeçalho da ficha e todas as abas dela.
+  revalidatePath(`/terapeuta/criancas/${criancaId}`, "layout");
   revalidatePath(`/familia/criancas/${criancaId}`);
 }
 

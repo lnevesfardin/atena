@@ -42,7 +42,7 @@ export function SecaoComportamentos({
           </p>
         </div>
         {comportamentos.length > 0 && (
-          <form method="get" action={`/terapeuta/criancas/${criancaId}#comportamentos`} className="flex items-end gap-2">
+          <form method="get" action={`/terapeuta/criancas/${criancaId}/comportamentos`} className="flex items-end gap-2">
             <label className="rotulo">
               Dia do registro
               <input name="dia" type="date" defaultValue={dia} max={hoje} required className="campo" />

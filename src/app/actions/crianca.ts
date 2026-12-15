@@ -13,7 +13,8 @@ import { linkAvisoWhatsApp } from "@/lib/whatsapp";
 const id = z.string().uuid();
 
 function atualizar(criancaId: string) {
-  revalidatePath(`/terapeuta/criancas/${criancaId}`);
+  // "layout": atualiza o cabeçalho da ficha e todas as abas dela.
+  revalidatePath(`/terapeuta/criancas/${criancaId}`, "layout");
   revalidatePath(`/familia/criancas/${criancaId}`);
 }
 

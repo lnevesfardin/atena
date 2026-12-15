@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Crianca, Material, Mensagem, Programa, Sessao, Tarefa } from "@/lib/tipos";
 
@@ -14,17 +15,23 @@ export type FichaCrianca = {
 const UUID = /^[0-9a-f-]{36}$/i;
 
 // A RLS decide o que volta: quem não tem vínculo com a criança recebe zero
-// linhas e cai no notFound(), sem revelar se ela existe.
-export async function carregarFicha(id: string): Promise<FichaCrianca> {
+// linhas e cai no notFound(), sem revelar se ela existe. Com cache por
+// requisição: o layout da ficha e a página chamam sem repetir a consulta.
+export const carregarCrianca = cache(async (id: string): Promise<Crianca> => {
   if (!UUID.test(id)) notFound();
   const supabase = await createClient();
-
   const { data: crianca } = await supabase
     .from("criancas")
     .select("id, nome, data_nascimento, proxima_sessao, arquivada, terapeuta_id")
     .eq("id", id)
     .maybeSingle<Crianca>();
   if (!crianca) notFound();
+  return crianca;
+});
+
+export async function carregarFicha(id: string): Promise<FichaCrianca> {
+  const crianca = await carregarCrianca(id);
+  const supabase = await createClient();
 
   const [programas, sessoes, tarefas, mensagens, materiais] = await Promise.all([
     supabase
