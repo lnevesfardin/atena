@@ -12,6 +12,7 @@ import { exigirPapel } from "@/lib/auth";
 import { carregarComportamentosFamilia } from "@/lib/comportamentos";
 import { CORES_OBJETIVO, coresPorPrograma } from "@/lib/cores";
 import { carregarFicha, serieDoPrograma } from "@/lib/dados";
+import { Check, SetaDireita } from "@/components/icones";
 
 export default async function FichaFamilia({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -31,13 +32,13 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-tinta">Como {primeiroNome} está indo</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-tinta">Como {primeiroNome} está indo</h1>
         <p className="mt-1 text-sm text-stone-500">
           {ultima ? `Última sessão em ${formatarData(ultima.data)}.` : "Ainda não há sessões registradas."}
         </p>
         <Link
           href={`/familia/criancas/${id}/relatorio`}
-          className="mt-2 inline-block text-sm font-medium text-marca-700 hover:underline"
+          className="mt-2 inline-block text-sm font-medium text-enlace hover:underline"
         >
           Relatório para imprimir ou levar à consulta
         </Link>
@@ -45,14 +46,14 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
 
       {proxima && (
         <section className="cartao border-marca-100 bg-marca-50">
-          <h2 className="text-sm font-semibold text-marca-700">Próxima sessão</h2>
+          <h2 className="text-sm font-semibold text-enlace">Próxima sessão</h2>
           <p className="mt-1 text-lg font-semibold text-tinta">{formatarDataHora(proxima)}</p>
         </section>
       )}
 
       {ultima?.resumo_familia && (
         <section className="cartao border-marca-100 bg-marca-50">
-          <h2 className="text-sm font-semibold text-marca-700">Recado da última sessão</h2>
+          <h2 className="text-sm font-semibold text-enlace">Recado da última sessão</h2>
           <p className="mt-1 whitespace-pre-wrap text-stone-800">{ultima.resumo_familia}</p>
         </section>
       )}
@@ -71,7 +72,7 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
                     <input type="hidden" name="crianca_id" value={id} />
                     <input type="hidden" name="feita" value="true" />
                     <details className="rounded-lg bg-stone-50 px-3 py-2">
-                      <summary className="cursor-pointer text-sm font-medium text-marca-700">
+                      <summary className="cursor-pointer text-sm font-medium text-enlace">
                         Contar como foi (opcional)
                       </summary>
                       <div className="mt-2 space-y-3">
@@ -134,7 +135,7 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
               {p.descricao_familia && <p className="text-sm text-stone-600">{p.descricao_familia}</p>}
               {(p.orientacao_casa || linkSeguro(p.video_url)) && (
                 <div className="mt-2 rounded-lg bg-marca-50 px-3 py-2 text-sm">
-                  <p className="font-medium text-marca-700">Como treinar em casa</p>
+                  <p className="font-medium text-enlace">Como treinar em casa</p>
                   {p.orientacao_casa && (
                     <p className="mt-0.5 whitespace-pre-wrap text-stone-700">{p.orientacao_casa}</p>
                   )}
@@ -143,9 +144,10 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
                       href={linkSeguro(p.video_url)!}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="mt-1 inline-block font-medium text-marca-700 hover:underline"
+                      className="mt-1 inline-flex items-center gap-1 font-medium text-enlace hover:underline"
                     >
-                      Ver vídeo de exemplo →
+                      Ver vídeo de exemplo
+                      <SetaDireita />
                     </a>
                   )}
                 </div>
@@ -228,7 +230,8 @@ export default async function FichaFamilia({ params }: { params: Promise<{ id: s
             {feitas.map((t) => (
               <li key={t.id} className="flex items-start justify-between gap-2">
                 <span className="text-stone-600">
-                  ✓ {t.titulo} <span className="text-stone-400">· {formatarData(t.concluida_em!)}</span>
+                  <Check className="mr-1 inline h-4 w-4 -translate-y-px text-enlace" />
+                  {t.titulo} <span className="text-stone-400">· {formatarData(t.concluida_em!)}</span>
                   {(t.vezes || t.como_foi) && (
                     <span className="block text-xs text-stone-500">
                       {t.vezes ? `${t.vezes} ${t.vezes === 1 ? "vez" : "vezes"}` : ""}

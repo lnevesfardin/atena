@@ -21,7 +21,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       </ActionForm>
       <p className="mt-4 text-sm text-stone-500">
         Terapeuta sem conta?{" "}
-        <Link href="/cadastro" className="font-medium text-marca-700 hover:underline">
+        <Link href="/cadastro" className="font-medium text-enlace hover:underline">
           Criar conta
         </Link>
       </p>

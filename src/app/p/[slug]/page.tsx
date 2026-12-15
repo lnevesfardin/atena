@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
+import { AlternarTema } from "@/components/alternar-tema";
 import { ListaMateriais } from "@/components/lista-materiais";
+import { Logo } from "@/components/logo";
 import { linkWhatsapp } from "@/lib/slug";
 import { createClient } from "@/lib/supabase/server";
 import type { PerfilPublico } from "@/lib/tipos";
@@ -49,17 +51,25 @@ export default async function PaginaPublica({ params }: { params: Promise<{ slug
 
   return (
     <main className="min-h-screen">
-      <section className="bg-gradient-to-b from-marca-50 to-stone-50">
+      <div className="border-b border-stone-200 bg-superficie">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+          <Link href="/" aria-label="Atena, início">
+            <Logo className="h-7 w-auto" />
+          </Link>
+          <AlternarTema />
+        </div>
+      </div>
+      <section className="border-b border-stone-200 bg-superficie">
         <div className="mx-auto max-w-3xl px-4 pb-10 pt-10">
           <div className="flex items-center gap-4">
             <div
               aria-hidden
-              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-marca-600 text-xl font-bold text-white"
+              className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-marca-600 text-xl font-semibold text-white"
             >
               {iniciais}
             </div>
             <div>
-              <h1 className="text-2xl font-bold tracking-tight text-tinta sm:text-3xl">{perfil.nome}</h1>
+              <h1 className="text-2xl font-semibold tracking-tight text-tinta sm:text-3xl">{perfil.nome}</h1>
               <p className="text-sm text-stone-600">
                 {[perfil.registro, perfil.cidade].filter(Boolean).join(" · ")}
               </p>
@@ -71,7 +81,7 @@ export default async function PaginaPublica({ params }: { params: Promise<{ slug
               href={linkWhatsapp(perfil.whatsapp, "Olá! Vi seu perfil no Atena e gostaria de mais informações.")}
               target="_blank"
               rel="noopener noreferrer"
-              className="botao mt-6 px-6 py-3 text-base"
+              className="botao mt-6 h-11 px-6 text-[15px]"
             >
               Conversar no WhatsApp
             </a>

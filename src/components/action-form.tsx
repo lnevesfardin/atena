@@ -44,7 +44,7 @@ export function ActionForm({
         </p>
       )}
       {estado?.ok && (
-        <p role="status" className="rounded-lg bg-marca-50 px-3 py-2 text-sm text-marca-700">
+        <p role="status" className="rounded-lg bg-marca-50 px-3 py-2 text-sm text-enlace">
           {estado.ok}
         </p>
       )}

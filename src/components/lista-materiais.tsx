@@ -1,3 +1,4 @@
+import { Externo } from "@/components/icones";
 import { formatarData } from "@/lib/aba";
 
 type Item = { id: string; titulo: string; texto: string; link: string | null; criado_em: string };
@@ -30,7 +31,7 @@ export function ListaMateriais({
                 <span className="font-medium text-tinta">{m.titulo}</span>
                 <span className="mt-0.5 block text-xs text-stone-400">{formatarData(m.criado_em)}</span>
               </span>
-              <span className="text-xs text-marca-700 group-open:hidden">Ler</span>
+              <span className="text-xs text-enlace group-open:hidden">Ler</span>
             </summary>
             {m.texto && <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-stone-700">{m.texto}</p>}
             {m.link && (
@@ -40,7 +41,8 @@ export function ListaMateriais({
                 rel="noopener noreferrer nofollow"
                 className="botao-secundario mt-3 py-1.5"
               >
-                {rotuloLink(m.link)} ↗
+                {rotuloLink(m.link)}
+                <Externo />
               </a>
             )}
           </details>

@@ -40,12 +40,12 @@ export function GraficoComportamento({
         role="img"
         aria-label={`${titulo}: ${recentes.map((p) => `${formatarData(p.data)} ${rotuloTotal(tipo, p.total)}`).join(", ")}`}
       >
-        <line x1={0} x2={L} y1={base} y2={base} stroke="#d6d3d1" />
+        <line x1={0} x2={L} y1={base} y2={base} style={{ stroke: "var(--color-stone-300)" }} />
         {recentes.map((p, i) => {
           const altura = Math.max(2, ((base - topo) * p.total) / maximo);
           const x = margem + i * largura + (largura - barra) / 2;
           return (
-            <rect key={p.data} x={x} y={base - altura} width={barra} height={altura} rx={2} fill={cor}>
+            <rect key={p.data} x={x} y={base - altura} width={barra} height={altura} rx={2} style={{ fill: cor }}>
               <title>{`${formatarData(p.data)}: ${rotuloTotal(tipo, p.total)}`}</title>
             </rect>
           );

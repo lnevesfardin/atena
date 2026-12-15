@@ -77,7 +77,7 @@ export function RegistroComportamento({
 
   const abc = (
     <details className="rounded-lg bg-stone-50 px-3 py-2">
-      <summary className="cursor-pointer text-sm font-medium text-marca-700">Anotar ABC (opcional)</summary>
+      <summary className="cursor-pointer text-sm font-medium text-enlace">Anotar ABC (opcional)</summary>
       <div className="mt-2 space-y-2">
         <label className="rotulo">
           Antes (o que aconteceu antes)
@@ -98,7 +98,7 @@ export function RegistroComportamento({
   return (
     <div className="space-y-3">
       <p className="text-sm text-stone-600">
-        No dia: <span className="text-lg font-bold text-tinta">{rotuloTotal(tipo, total)}</span>
+        No dia: <span className="text-lg font-semibold text-tinta">{rotuloTotal(tipo, total)}</span>
       </p>
 
       {tipo === "frequencia" ? (
@@ -124,7 +124,7 @@ export function RegistroComportamento({
             Iniciar cronômetro
           </button>
           <details className="rounded-lg bg-stone-50 px-3 py-2">
-            <summary className="cursor-pointer text-sm font-medium text-marca-700">Digitar o tempo manualmente</summary>
+            <summary className="cursor-pointer text-sm font-medium text-enlace">Digitar o tempo manualmente</summary>
             <form action={manual} className="mt-2 space-y-2">
               {campos}
               <div className="flex items-end gap-2">
@@ -147,7 +147,7 @@ export function RegistroComportamento({
       ) : (
         <form action={parar} className="space-y-2">
           {campos}
-          <p role="timer" className="text-center text-3xl font-bold tabular-nums text-tinta">
+          <p role="timer" className="text-center text-3xl font-semibold tabular-nums text-tinta">
             {formatarDuracao(decorrido)}
           </p>
           {abc}

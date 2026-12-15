@@ -23,7 +23,7 @@ export default async function Materiais() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_340px]">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight text-tinta">Biblioteca para famílias</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-tinta">Biblioteca para famílias</h1>
         <p className="mt-1 text-sm text-stone-500">
           Textos de orientação, vídeos e PDFs que aparecem no painel das famílias, em &quot;Para ler em casa&quot;.
         </p>

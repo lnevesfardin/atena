@@ -121,7 +121,7 @@ export function SecaoComportamentos({
               )}
 
               <details>
-                <summary className="cursor-pointer text-xs font-medium text-marca-700 hover:underline">
+                <summary className="cursor-pointer text-xs font-medium text-enlace hover:underline">
                   Editar comportamento
                 </summary>
                 <div className="mt-2 space-y-3">
@@ -145,7 +145,7 @@ export function SecaoComportamentos({
                       action={alternarComportamento}
                       campos={{ comportamento_id: c.id, crianca_id: criancaId, campo: "ativo", valor: "false" }}
                       rotulo="Pausar"
-                      className="text-xs font-medium text-marca-700 hover:underline"
+                      className="text-xs font-medium text-enlace hover:underline"
                     />
                     <BotaoAcao
                       action={excluirComportamento}
@@ -176,7 +176,7 @@ export function SecaoComportamentos({
                   action={alternarComportamento}
                   campos={{ comportamento_id: c.id, crianca_id: criancaId, campo: "ativo", valor: "true" }}
                   rotulo="Reativar"
-                  className="text-xs font-medium text-marca-700 hover:underline"
+                  className="text-xs font-medium text-enlace hover:underline"
                 />
               </li>
             ))}

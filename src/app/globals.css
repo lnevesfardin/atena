@@ -1,7 +1,12 @@
 @import "tailwindcss";
 
-/* Cores tiradas da logo: azul (botões e links), marinho (títulos e texto de
-   destaque). Contraste sobre branco: marinho 11,8:1, azul 6,2:1, link 8,1:1. */
+/* Tema escuro: o <html> ganha data-tema="dark" (ver o script em layout.tsx). */
+@custom-variant dark (&:where([data-tema="dark"], [data-tema="dark"] *));
+
+/* Cores tiradas da logo: azul (botões e links), marinho (títulos). A escala
+   "stone" foi trocada por um cinza azulado e "superficie" é o fundo de cartões
+   e campos; no tema escuro os mesmos nomes apontam para tons escuros, então as
+   telas não precisam saber em qual tema estão. */
 @theme {
   --color-marca-50: #eef5fd;
   --color-marca-100: #d7e7fa;
@@ -9,18 +14,115 @@
   --color-marca-600: #0058d8;
   --color-marca-700: #0049b3;
   --color-tinta: #04386c;
+  --color-enlace: #0049b3;
+  --color-superficie: #ffffff;
+
+  --color-stone-50: #f6f8fb;
+  --color-stone-100: #eef2f7;
+  --color-stone-200: #e2e8f0;
+  --color-stone-300: #cbd5e1;
+  --color-stone-400: #66768c;
+  --color-stone-500: #55657c;
+  --color-stone-600: #44546a;
+  --color-stone-700: #334155;
+  --color-stone-800: #1e293b;
+  --color-stone-900: #0f172a;
+
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Valores do tema claro, repetidos aqui para poder reaplicá-los dentro de um
+   bloco ".tema-claro" (ex.: a folha do relatório, que é feita para papel). */
+:root,
+.tema-claro {
+  color-scheme: light;
+  --obj-1: #0058d8;
+  --obj-2: #008292;
+  --obj-3: #d14603;
+  --obj-4: #3b8520;
+  --obj-5: #04386c;
+  --color-marca-50: #eef5fd;
+  --color-marca-100: #d7e7fa;
+  --color-marca-500: #1f6fe0;
+  --color-marca-600: #0058d8;
+  --color-marca-700: #0049b3;
+  --color-tinta: #04386c;
+  --color-enlace: #0049b3;
+  --color-superficie: #ffffff;
+  --color-stone-50: #f6f8fb;
+  --color-stone-100: #eef2f7;
+  --color-stone-200: #e2e8f0;
+  --color-stone-300: #cbd5e1;
+  --color-stone-400: #66768c;
+  --color-stone-500: #55657c;
+  --color-stone-600: #44546a;
+  --color-stone-700: #334155;
+  --color-stone-800: #1e293b;
+  --color-stone-900: #0f172a;
+  --color-rose-50: #fff1f2;
+  --color-rose-600: #e11d48;
+  --color-rose-700: #be123c;
+  --color-amber-50: #fffbeb;
+  --color-amber-800: #92400e;
+  --color-amber-900: #78350f;
+}
+
+/* Só na tela: na impressão o relatório sai sempre no claro. */
+@media screen {
+  :root[data-tema="dark"] {
+    color-scheme: dark;
+    --obj-1: #6aa5ff;
+    --obj-2: #36c5d6;
+    --obj-3: #ff8a4c;
+    --obj-4: #7ccf5c;
+    --obj-5: #b9c7e6;
+    --color-marca-50: #0e2142;
+    --color-marca-100: #17325e;
+    --color-marca-500: #4d8ff0;
+    --color-marca-600: #2a6bdc;
+    --color-marca-700: #1f58bd;
+    --color-tinta: #e8eefb;
+    --color-enlace: #8bb8ff;
+    --color-superficie: #101a2d;
+    --color-stone-50: #0a1120;
+    --color-stone-100: #16213a;
+    --color-stone-200: #222f49;
+    --color-stone-300: #314262;
+    --color-stone-400: #8493ad;
+    --color-stone-500: #9aa8bf;
+    --color-stone-600: #b3bfd2;
+    --color-stone-700: #ccd5e3;
+    --color-stone-800: #e1e7f0;
+    --color-stone-900: #f1f4f9;
+    --color-rose-50: #2b1219;
+    --color-rose-600: #fb7185;
+    --color-rose-700: #fda4af;
+    --color-amber-50: #2b2008;
+    --color-amber-800: #fcd34d;
+    --color-amber-900: #fde68a;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   @apply bg-stone-50 text-stone-800 antialiased;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-marca-100);
+  color: var(--color-tinta);
 }
 
 /* Em @layer components, para que classes como py-1.5, hover:border-* ou
    bg-marca-50 colocadas junto de .botao/.cartao/.campo realmente valham. */
 @layer components {
   .campo {
-    @apply mt-1 block w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-tinta focus:border-marca-500 focus:outline-none focus:ring-2 focus:ring-marca-100;
+    @apply mt-1.5 block w-full rounded-lg border border-stone-300 bg-superficie px-3 py-2 text-sm text-tinta transition-colors placeholder:text-stone-400 hover:border-stone-400 focus:border-marca-500 focus:outline-none focus:ring-4 focus:ring-marca-500/15;
   }
 
   .rotulo {
@@ -28,16 +130,34 @@ body {
   }
 
   .botao {
-    @apply inline-flex items-center justify-center rounded-lg bg-marca-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-marca-700 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-marca-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-500 disabled:cursor-not-allowed disabled:opacity-60;
   }
 
   .botao-secundario {
-    @apply inline-flex items-center justify-center rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-stone-300 bg-superficie px-4 py-2 text-sm font-medium text-stone-700 transition-colors hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-marca-500;
   }
 
   .cartao {
-    @apply rounded-2xl border border-stone-200 bg-white p-5 shadow-sm;
+    @apply rounded-xl border border-stone-200 bg-superficie p-5;
   }
+
+  /* Rótulo pequeno em caixa-alta, usado acima de títulos de seção. */
+  .sobretitulo {
+    @apply text-xs font-semibold uppercase tracking-[0.12em] text-enlace;
+  }
+
+  .link-discreto {
+    @apply inline-flex items-center gap-1 text-sm font-medium text-enlace hover:underline;
+  }
+}
+
+/* Links e botões com foco visível por teclado em qualquer tela. */
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-marca-500);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 /* Impressão do relatório: sem sombra, sem fundo cinza, margens de folha. */

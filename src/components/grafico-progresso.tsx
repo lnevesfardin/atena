@@ -39,17 +39,19 @@ export function GraficoProgresso({
       >
         {[0, 50, 100].map((v) => {
           const y = margem + (A - margem * 2) * (1 - v / 100);
-          return <line key={v} x1={0} x2={L} y1={y} y2={y} stroke="#e7e5e4" strokeDasharray="3 3" />;
+          return (
+            <line key={v} x1={0} x2={L} y1={y} y2={y} style={{ stroke: "var(--color-stone-200)" }} strokeDasharray="3 3" />
+          );
         })}
         <polyline
           fill="none"
-          stroke={cor}
+          style={{ stroke: cor }}
           strokeWidth={2.5}
           strokeLinejoin="round"
           points={coords.map((c) => `${c.x},${c.y}`).join(" ")}
         />
         {coords.map((c, i) => (
-          <circle key={i} cx={c.x} cy={c.y} r={3.5} fill={cor}>
+          <circle key={i} cx={c.x} cy={c.y} r={3.5} style={{ fill: cor }}>
             <title>{`${formatarData(c.data)}: ${c.pct}%`}</title>
           </circle>
         ))}

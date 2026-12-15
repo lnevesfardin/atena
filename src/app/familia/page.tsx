@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Crianca } from "@/lib/tipos";
+import { SetaDireita } from "@/components/icones";
 
 export default async function PainelFamilia() {
   const supabase = await createClient();
@@ -13,7 +14,7 @@ export default async function PainelFamilia() {
 
   return (
     <div>
-      <h1 className="text-2xl font-bold tracking-tight text-tinta">Olá!</h1>
+      <h1 className="text-2xl font-semibold tracking-tight text-tinta">Olá!</h1>
       {criancas.length === 0 ? (
         <div className="cartao mt-4 text-sm text-stone-600">
           Sua conta ainda não está ligada a nenhuma criança. Abra o link de convite que o terapeuta enviou
@@ -25,7 +26,10 @@ export default async function PainelFamilia() {
             <li key={c.id}>
               <Link href={`/familia/criancas/${c.id}`} className="cartao block hover:border-marca-500">
                 <p className="font-semibold text-tinta">{c.nome}</p>
-                <p className="mt-1 text-sm text-marca-700">Ver progresso →</p>
+                <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-enlace">
+                  Ver progresso
+                  <SetaDireita />
+                </p>
               </Link>
             </li>
           ))}

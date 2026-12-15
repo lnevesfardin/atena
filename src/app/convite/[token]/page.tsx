@@ -65,7 +65,7 @@ export default async function Convite({ params }: { params: Promise<{ token: str
       </ActionForm>
       <p className="mt-4 text-sm text-stone-500">
         Já tem conta de família?{" "}
-        <Link href="/login" className="font-medium text-marca-700 hover:underline">
+        <Link href="/login" className="font-medium text-enlace hover:underline">
           Entre
         </Link>{" "}
         e abra este link de novo.

@@ -40,6 +40,7 @@ import { carregarFicha, serieDoPrograma } from "@/lib/dados";
 import { origem } from "@/lib/origem";
 import { createClient } from "@/lib/supabase/server";
 import { linkAvisoWhatsApp } from "@/lib/whatsapp";
+import { Check, SetaEsquerda } from "@/components/icones";
 
 export default async function FichaTerapeuta({
   params,
@@ -82,10 +83,11 @@ export default async function FichaTerapeuta({
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/terapeuta" className="text-sm text-stone-500 hover:text-stone-800">
-          ← Crianças
+        <Link href="/terapeuta" className="inline-flex items-center gap-1.5 text-sm text-stone-500 hover:text-tinta">
+          <SetaEsquerda />
+          Crianças
         </Link>
-        <h1 className="mt-1 text-2xl font-bold tracking-tight text-tinta">{crianca.nome}</h1>
+        <h1 className="mt-1 text-2xl font-semibold tracking-tight text-tinta">{crianca.nome}</h1>
         {crianca.data_nascimento && (
           <p className="text-sm text-stone-500">Nascimento: {formatarData(crianca.data_nascimento)}</p>
         )}
@@ -96,32 +98,32 @@ export default async function FichaTerapeuta({
               action={arquivarCrianca}
               campos={{ crianca_id: id, arquivada: "false" }}
               rotulo="Reativar"
-              className="text-sm font-medium text-marca-700 hover:underline"
+              className="text-sm font-medium text-enlace hover:underline"
             />
           </div>
         )}
         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1">
           <Link
             href={`/terapeuta/criancas/${id}/relatorio`}
-            className="text-sm font-medium text-marca-700 hover:underline"
+            className="text-sm font-medium text-enlace hover:underline"
           >
             Relatório para imprimir
           </Link>
           <a
             href={`/terapeuta/criancas/${id}/exportar?tipo=sessoes`}
-            className="text-sm font-medium text-marca-700 hover:underline"
+            className="text-sm font-medium text-enlace hover:underline"
           >
             Baixar sessões (CSV)
           </a>
           <a
             href={`/terapeuta/criancas/${id}/exportar?tipo=tarefas`}
-            className="text-sm font-medium text-marca-700 hover:underline"
+            className="text-sm font-medium text-enlace hover:underline"
           >
             Baixar tarefas (CSV)
           </a>
           <a
             href={`/terapeuta/criancas/${id}/exportar?tipo=comportamentos`}
-            className="text-sm font-medium text-marca-700 hover:underline"
+            className="text-sm font-medium text-enlace hover:underline"
           >
             Baixar comportamentos (CSV)
           </a>
@@ -129,13 +131,13 @@ export default async function FichaTerapeuta({
             href={linkAvisoWhatsApp(primeiroNome, base)}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-sm font-medium text-marca-700 hover:underline"
+            className="text-sm font-medium text-enlace hover:underline"
           >
             Avisar a família no WhatsApp
           </a>
         </div>
         <details className="mt-2">
-          <summary className="cursor-pointer text-sm font-medium text-marca-700 hover:underline">
+          <summary className="cursor-pointer text-sm font-medium text-enlace hover:underline">
             Editar dados da criança
           </summary>
           <div className="mt-3 max-w-md">
@@ -300,7 +302,7 @@ export default async function FichaTerapeuta({
                             href={linkSeguro(p.video_url)!}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="font-medium text-marca-700 hover:underline"
+                            className="font-medium text-enlace hover:underline"
                           >
                             vídeo
                           </a>
@@ -312,11 +314,11 @@ export default async function FichaTerapeuta({
                     action={alternarPrograma}
                     campos={{ programa_id: p.id, crianca_id: id, ativo: String(!p.ativo) }}
                     rotulo={p.ativo ? "Pausar" : "Reativar"}
-                    className="text-xs font-medium text-marca-700 hover:underline"
+                    className="text-xs font-medium text-enlace hover:underline"
                   />
                 </div>
                 <details className="mt-1">
-                  <summary className="cursor-pointer text-xs font-medium text-marca-700 hover:underline">
+                  <summary className="cursor-pointer text-xs font-medium text-enlace hover:underline">
                     Editar objetivo
                   </summary>
                   <div className="mt-2">
@@ -447,7 +449,7 @@ export default async function FichaTerapeuta({
               <li key={t.id} className="flex items-start justify-between gap-2 text-sm">
                 <div>
                   <p className="font-medium text-tinta">
-                    {t.concluida_em ? "✓ " : ""}
+                    {t.concluida_em && <Check className="mr-1 inline h-4 w-4 -translate-y-px text-enlace" />}
                     {t.titulo}
                   </p>
                   <p className="text-xs text-stone-500">

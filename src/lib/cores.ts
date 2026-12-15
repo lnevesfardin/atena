@@ -1,8 +1,15 @@
 // Uma cor por objetivo, tirada das cores da logo (azul, ciano, laranja, verde,
-// marinho). Ciano, laranja e verde da logo são claros demais para linha ou
-// texto sobre branco, então aqui entram escurecidos até ≥ 4,5:1 de contraste.
-// A cor é só uma marca de identificação: o nome do objetivo sempre aparece escrito.
-export const CORES_OBJETIVO = ["#0058d8", "#008292", "#d14603", "#3b8520", "#04386c"] as const;
+// marinho). São variáveis CSS (definidas em globals.css) porque no tema escuro
+// precisam de versões mais claras; no claro ficam escurecidas até >= 4,5:1 de
+// contraste sobre branco. A cor é só uma marca de identificação: o nome do
+// objetivo sempre aparece escrito.
+export const CORES_OBJETIVO = [
+  "var(--obj-1)",
+  "var(--obj-2)",
+  "var(--obj-3)",
+  "var(--obj-4)",
+  "var(--obj-5)",
+] as const;
 
 export const COR_PADRAO = CORES_OBJETIVO[0];
 

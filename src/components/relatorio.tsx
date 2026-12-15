@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BotaoImprimir } from "@/components/botao-imprimir";
 import { GraficoProgresso } from "@/components/grafico-progresso";
+import { SetaEsquerda } from "@/components/icones";
 import { Logo } from "@/components/logo";
 import { MarcadorObjetivo } from "@/components/marcador-objetivo";
 import { formatarData, percentual, rotuloAjuda } from "@/lib/aba";
@@ -42,19 +43,20 @@ export function Relatorio({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3 print:hidden">
-        <Link href={voltar} className="text-sm text-stone-500 hover:text-stone-800">
-          ← Voltar
+        <Link href={voltar} className="inline-flex items-center gap-1.5 text-sm text-stone-500 hover:text-tinta">
+          <SetaEsquerda />
+          Voltar
         </Link>
         <BotaoImprimir />
       </div>
 
-      <article className="space-y-6 rounded-2xl border border-stone-200 bg-white p-5 shadow-sm print:rounded-none print:border-0 print:p-0 print:shadow-none">
+      <article className="tema-claro space-y-6 rounded-xl border border-stone-200 bg-superficie p-5 text-stone-800 print:rounded-none print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-4 border-b border-stone-200 pb-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-marca-700">
+            <p className="text-xs font-semibold uppercase tracking-wide text-enlace">
               Relatório de acompanhamento
             </p>
-            <h1 className="mt-1 text-2xl font-bold text-tinta">{crianca.nome}</h1>
+            <h1 className="mt-1 text-2xl font-semibold text-tinta">{crianca.nome}</h1>
             <p className="mt-1 text-sm text-stone-600">
               {crianca.data_nascimento && `Nascimento: ${formatarData(crianca.data_nascimento)} · `}
               Gerado em {dataDeHoje()}
@@ -67,7 +69,7 @@ export function Relatorio({
               </p>
             )}
           </div>
-          <Logo className="h-10 w-auto shrink-0" />
+          <Logo className="h-10 w-auto shrink-0" claro />
         </header>
 
         <section>

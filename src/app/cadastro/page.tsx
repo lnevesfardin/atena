@@ -29,7 +29,7 @@ export default function Cadastro() {
       </ActionForm>
       <p className="mt-4 text-sm text-stone-500">
         Já tem conta?{" "}
-        <Link href="/login" className="font-medium text-marca-700 hover:underline">
+        <Link href="/login" className="font-medium text-enlace hover:underline">
           Entrar
         </Link>
       </p>

@@ -25,7 +25,7 @@ export function Mensagens({
                   minha ? "bg-marca-600 text-white" : "bg-stone-100 text-stone-800"
                 }`}
               >
-                <p className={`text-xs ${minha ? "text-marca-100" : "text-stone-500"}`}>
+                <p className={`text-xs ${minha ? "text-white/80" : "text-stone-500"}`}>
                   {minha ? "Você" : m.autor?.nome || (m.autor?.papel === "terapeuta" ? "Terapeuta" : "Família")} ·{" "}
                   {new Date(m.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                 </p>

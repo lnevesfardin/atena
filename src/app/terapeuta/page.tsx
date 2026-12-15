@@ -4,6 +4,7 @@ import { ActionForm } from "@/components/action-form";
 import { aindaVaiAcontecer, formatarDataHora } from "@/lib/aba";
 import { createClient } from "@/lib/supabase/server";
 import type { Crianca } from "@/lib/tipos";
+import { SetaDireita } from "@/components/icones";
 
 export default async function PainelTerapeuta() {
   const supabase = await createClient();
@@ -18,7 +19,7 @@ export default async function PainelTerapeuta() {
   return (
     <div className="grid gap-6 md:grid-cols-[1fr_320px]">
       <section>
-        <h1 className="text-2xl font-bold tracking-tight text-tinta">Crianças</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-tinta">Crianças</h1>
         {criancas.length === 0 ? (
           <p className="mt-4 text-sm text-stone-500">
             Nenhuma criança cadastrada ainda. Comece pelo formulário ao lado.
@@ -32,7 +33,10 @@ export default async function PainelTerapeuta() {
                   {aindaVaiAcontecer(c.proxima_sessao) && (
                     <p className="mt-0.5 text-xs text-stone-500">Próxima: {formatarDataHora(c.proxima_sessao)}</p>
                   )}
-                  <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
+                  <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-enlace">
+                    Abrir ficha
+                    <SetaDireita />
+                  </p>
                 </Link>
               </li>
             ))}
@@ -48,7 +52,10 @@ export default async function PainelTerapeuta() {
                 <li key={c.id}>
                   <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block opacity-70 hover:border-marca-500">
                     <p className="font-semibold text-tinta">{c.nome}</p>
-                    <p className="mt-1 text-sm text-marca-700">Abrir ficha →</p>
+                    <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-enlace">
+                      Abrir ficha
+                      <SetaDireita />
+                    </p>
                   </Link>
                 </li>
               ))}
