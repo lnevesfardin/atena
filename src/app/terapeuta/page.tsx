@@ -13,6 +13,14 @@ export default async function PainelTerapeuta() {
     .select("id, nome, data_nascimento, proxima_sessao, arquivada")
     .order("nome");
   const todas = (data ?? []) as Crianca[];
+
+  // Tarefas que a família ainda não fez, por criança. Só aparecem no cartão
+  // quando há alguma; sem pendência, o cartão fica como estava.
+  const { data: abertas } = await supabase.from("tarefas").select("crianca_id").is("concluida_em", null);
+  const pendentes = new Map<string, number>();
+  for (const t of (abertas ?? []) as { crianca_id: string }[]) {
+    pendentes.set(t.crianca_id, (pendentes.get(t.crianca_id) ?? 0) + 1);
+  }
   const criancas = todas.filter((c) => !c.arquivada);
   const arquivadas = todas.filter((c) => c.arquivada);
 
@@ -29,14 +37,21 @@ export default async function PainelTerapeuta() {
             {criancas.map((c) => (
               <li key={c.id}>
                 <Link href={`/terapeuta/criancas/${c.id}`} className="cartao block hover:border-marca-500">
-                  <p className="font-semibold text-tinta">{c.nome}</p>
-                  {aindaVaiAcontecer(c.proxima_sessao) && (
-                    <p className="mt-0.5 text-xs text-stone-500">Próxima: {formatarDataHora(c.proxima_sessao)}</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="font-semibold text-tinta">{c.nome}</p>
+                    <SetaDireita className="h-4 w-4 text-stone-400" />
+                  </div>
+                  {(aindaVaiAcontecer(c.proxima_sessao) || pendentes.has(c.id)) && (
+                    <p className="mt-1 text-xs text-stone-500">
+                      {aindaVaiAcontecer(c.proxima_sessao) && <>Próxima: {formatarDataHora(c.proxima_sessao)}</>}
+                      {aindaVaiAcontecer(c.proxima_sessao) && pendentes.has(c.id) && " · "}
+                      {pendentes.has(c.id) && (
+                        <>
+                          {pendentes.get(c.id)} {pendentes.get(c.id) === 1 ? "tarefa pendente" : "tarefas pendentes"}
+                        </>
+                      )}
+                    </p>
                   )}
-                  <p className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-enlace">
-                    Abrir ficha
-                    <SetaDireita />
-                  </p>
                 </Link>
               </li>
             ))}
